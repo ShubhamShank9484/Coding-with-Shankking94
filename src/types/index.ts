@@ -1,0 +1,88 @@
+export type UserRole = 'admin' | 'student' | 'guest';
+
+export type PostStatus = 'draft' | 'private' | 'pending_approval' | 'published' | 'rejected';
+export type PostEditorType = 'html' | 'form';
+export type DifficultyLevel = 'Easy' | 'Medium' | 'Hard' | 'Expert';
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  iconName: string;
+  articleCount?: number;
+}
+
+export interface Subcategory {
+  id: string;
+  categoryId: string;
+  name: string;
+  slug: string;
+  description?: string;
+}
+
+export interface Post {
+  id: string;
+  title: string;
+  slug: string;
+  editorType: PostEditorType;
+  status: PostStatus;
+  category: string;
+  subcategory?: string;
+  difficulty?: DifficultyLevel;
+  tags: string[];
+  summary: string;
+  content?: string;
+  authorName: string;
+  viewCount: number;
+  publishedAt: string;
+  readingTimeMinutes?: number;
+}
+
+export type QuestionType =
+  | 'conceptual_mcq'
+  | 'coding_mcq'
+  | 'code_output_mcq'
+  | 'find_error_mcq'
+  | 'time_complexity_mcq'
+  | 'programming_logic_mcq'
+  | 'short_answer'
+  | 'long_answer'
+  | 'important_notes';
+
+export interface QuestionOption {
+  id: string;
+  label: 'A' | 'B' | 'C' | 'D';
+  text: string;
+  isCorrect?: boolean;
+}
+
+export interface Question {
+  id: string;
+  type: QuestionType;
+  subject: string;
+  topic: string;
+  difficulty: 'Easy' | 'Medium' | 'Hard';
+  examTag?: string; // 'GATE' | 'MCA' | 'Placements'
+  questionText: string;
+  codeSnippet?: string;
+  options?: QuestionOption[];
+  explanation: string;
+  isAiGenerated?: boolean;
+  aiModel?: string;
+}
+
+export interface NavItem {
+  label: string;
+  href: string;
+  badge?: string;
+  icon?: string;
+}
+
+export interface ThemeConfig {
+  accentColor: 'orange' | 'yellow' | 'pink' | 'red' | 'blue' | 'green' | 'purple';
+  headingStyle: 'default' | 'modern' | 'minimal';
+  buttonStyle: 'rounded' | 'pill' | 'square';
+  cardStyle: 'bordered' | 'shadow' | 'flat';
+  isDarkMode: boolean;
+}

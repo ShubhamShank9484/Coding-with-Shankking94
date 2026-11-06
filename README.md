@@ -1,0 +1,85 @@
+# Coding with Shankking94
+
+> **Learn. Code. Practice. Grow.**  
+> A professional, modern, full-stack coding knowledge-sharing and AI-powered educational platform.
+
+Inspired by the original Blogger website [shankking94-code.blogspot.com](https://shankking94-code.blogspot.com/), this platform combines:
+1. **LEARN:** Comprehensive programming tutorials (Java, Python, C++, DSA), technology articles, computer science theory notes, and project ideas.
+2. **GENERATE:** Online Shankking AI Learning Agent producing MCQs, coding challenges, and Q&A from photos, text, and URLs.
+3. **PRACTICE:** Dynamic MCQ Practice Arena with examination filters, personal timer, "My Saved Questions", "My Mistakes Notebook", and an embedded free online compiler.
+
+---
+
+## 🚀 100% Free-Tier Architecture
+
+This application is strictly built on open-source tools and free service tiers:
+- **Frontend:** React 18, Vite, TypeScript, Tailwind CSS
+- **Styling:** Dynamic CSS Variables, Orange `#F97316` brand default, Dark & Light mode
+- **Backend & Database:** Supabase Free Tier (PostgreSQL + RLS + Auth + Edge Functions)
+- **AI Engine:** Google Gemini API Free Tier
+- **Online Compiler:** OneCompiler Free Responsive Embed
+- **Hosting:** Vercel Hobby Free Tier
+- **Repository:** GitHub Free
+
+---
+
+## 📂 Implementation Roadmap (22 Modules)
+
+- [x] **Module 1: Project Foundation** (React, Vite, TS, Tailwind, Layout, Responsive Home Skeleton)
+- [ ] **Module 2: Theme System** (Orange Default, 6 Color Presets, Dark/Light Mode, Custom UI Styles)
+- [ ] **Module 3: Authentication & Access Control** (Admin, Student, Guest permissions)
+- [ ] **Module 4: Blogger-Style HTML Editor** (CodeMirror 6, Live Preview, DOMPurify)
+- [ ] **Module 5: Form-Based Problem Editor** (Structured coding solution generator)
+- [ ] **Module 6: Content Publishing Workflow** (Draft, Private, Published, Moderation states)
+- [ ] **Module 7: Dynamic Learning Hub** (Category taxonomy, languages, CS theory)
+- [ ] **Module 8: Article & Solution Display** (Syntax highlighting, multi-language tabs)
+- [ ] **Module 9: Content Moderation** (Student submission approval/rejection)
+- [ ] **Module 10: Source Ingestion** (Photos, Text, Safe Web URL extraction)
+- [ ] **Module 11: Shankking AI Learning Agent** (Gemini API Free Tier, dynamic models)
+- [ ] **Module 12: AI Quality Checker** (Schema validation, correctness, duplicates)
+- [ ] **Module 13: MCQ Practice Arena** (GATE/MCA/Placement filters, timers, scoring)
+- [ ] **Module 14: Saved Questions** (Bookmarks, custom collections, tests)
+- [ ] **Module 15: User Profile & Learning Dashboard** (Analytics, Mistakes Notebook, streaks)
+- [ ] **Module 16: Q&A Practice** (Written answers, keyword analysis, AI evaluation)
+- [ ] **Module 17: Project Ideas Library** (Categorized project templates & specs)
+- [ ] **Module 18: Online Compiler Subsystem** (Dedicated page + embedded problem compiler)
+- [ ] **Module 19: Search & SEO** (Full-text search, metadata, sitemaps)
+- [ ] **Module 20: Blogger Migration Tool** (XML import from shankking94-code.blogspot.com)
+- [ ] **Module 21: Comprehensive Admin Dashboard** (Centralized administration)
+- [ ] **Module 22: Testing & Final Free Deployment** (Verification, audit, Vercel launch)
+
+---
+
+## 🛠️ Getting Started
+
+### 1. Install Dependencies
+```bash
+npm install
+```
+
+### 2. Configure Environment
+```bash
+cp .env.example .env
+```
+
+### 3. Run Development Server
+```bash
+npm run dev
+```
+
+### 4. Build for Production
+```bash
+npm run build
+```
+
+---
+
+## 📄 Documentation
+
+- [Project Architecture](./PROJECT_ARCHITECTURE.md)
+- [Module Roadmap](./MODULE_ROADMAP.md)
+- [Database Schema & RLS](./DATABASE_SCHEMA.md)
+- [Developer Setup Guide](./SETUP_GUIDE.md)
+- [Deployment Guide](./DEPLOYMENT_GUIDE.md)
+- [API Configuration](./API_CONFIGURATION.md)
+- [Security Notes](./SECURITY_NOTES.md)

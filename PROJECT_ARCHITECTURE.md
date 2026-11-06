@@ -1,0 +1,110 @@
+# Coding with Shankking94 – Full-Stack Project Architecture
+
+> **Brand Name:** Coding with Shankking94  
+> **Tagline:** Learn. Code. Practice. Grow.  
+> **Default Brand Colour:** Orange (`#F97316`)  
+> **License & Tier:** 100% Free-Tier & Open Source Architecture  
+
+---
+
+## 1. System Vision & Purpose
+
+**Coding with Shankking94** is a modern, unified, full-stack educational and AI-powered learning platform designed to replace and elevate the existing Blogger website (`https://shankking94-code.blogspot.com/`). The platform serves three complementary core pillars:
+
+1. **LEARN:** High-quality, syntax-highlighted coding knowledge, structured articles, theory notes, computer science fundamentals (OS, DBMS, CN, OOP), multi-language problem solutions (Java, Python, C++, C, JavaScript), DSA hierarchies, and curated project ideas.
+2. **GENERATE:** Online AI-driven question generation via **Shankking AI Learning Agent** accepting photos, direct text, and public website URLs to produce conceptual MCQs, coding MCQs, code-output MCQs, time-complexity questions, and structured Q&A.
+3. **PRACTICE:** Interactive MCQ practice arenas with examination filters (MCA, GATE, Placements), personal timer, score tracking, "My Saved Questions", "My Mistakes Notebook", revision mode, and an embedded free online compiler (OneCompiler embed).
+
+---
+
+## 2. High-Level Architecture Diagram
+
+```mermaid
+flowchart TD
+    subgraph Client ["Client Layer (Browser / Mobile Responsive / PWA)"]
+        UI["React 18 + Vite + TypeScript"]
+        Router["React Router (Public, Student, Admin Routes)"]
+        ThemeEngine["Theme System (Orange default, Dark/Light, Custom Styles)"]
+        GuestStore["Browser LocalStorage (Guest History, Theme, Temporary Bookmarks)"]
+    end
+
+    subgraph CDN_Hosting ["Hosting & Edge Distribution"]
+        Vercel["Vercel Hobby (Zero Cost Frontend CDN)"]
+    end
+
+    subgraph Backend_Services ["Backend as a Service (Supabase Free Tier)"]
+        Auth["Supabase Auth (JWT, Role Claims: Admin, Student, Guest)"]
+        Postgres[("Supabase PostgreSQL DB (RLS Protected)")]
+        Storage["Supabase Storage (Public assets & Private Source Uploads)"]
+        EdgeFunctions["Supabase Edge Functions (Deno / TypeScript)"]
+    end
+
+    subgraph External_Free_Services ["External Free-Tier Services"]
+        GeminiFree["Google Gemini API (Free Tier - AI Question Generation & Vision)"]
+        OneCompiler["OneCompiler Free Embed (Sandboxed Code Execution)"]
+        BloggerImport["Blogger XML / Atom Feed Parser (Free Migration Tool)"]
+    end
+
+    UI --> Router
+    Router --> ThemeEngine
+    ThemeEngine --> GuestStore
+    Client --> Vercel
+    Client --> Auth
+    Client --> Postgres
+    Client --> Storage
+    Client --> EdgeFunctions
+    EdgeFunctions --> GeminiFree
+    Client --> OneCompiler
+    EdgeFunctions --> BloggerImport
+```
+
+---
+
+## 3. Technology Stack Breakdown & Free-Tier Justification
+
+| Layer | Selected Technology | Free-Tier Guarantee & Rules |
+|---|---|---|
+| **Frontend Framework** | React 18 + Vite + TypeScript | Open source, zero licensing cost, lightning-fast HMR and optimized builds. |
+| **Styling & Design System** | Tailwind CSS + CSS Variables | Dynamic runtime CSS variables for customizable accent colors (default Orange `#F97316`), theme variations (headings, buttons, cards, borders), and zero runtime CSS overhead. |
+| **Iconography** | Lucide React | Lightweight, tree-shakeable, open-source iconography. |
+| **Code Editor** | CodeMirror 6 | Modern, accessible, modular web code editor with syntax highlighting for HTML, CSS, JavaScript, Java, Python, and C++. |
+| **Routing** | React Router v6 | Client-side routing with route guards for Admin, Student, and Guest users. |
+| **Database & Auth** | Supabase Free Plan | PostgreSQL database (500MB free quota), Row-Level Security (RLS), Supabase Auth (50,000 MAU free tier). |
+| **Edge Compute** | Supabase Edge Functions | 500,000 invocations/month free tier for server-side AI orchestration, API key protection, SSRF-safe URL fetching, and HTML sanitization. |
+| **AI Integration** | Google Gemini API (Free Tier) | Gemini Flash 1.5 / 2.0 / 3.x Flash free tier. Server-side key protection, quota tracking, fallback handling, strictly zero paid billing. |
+| **Online Compiler** | OneCompiler Embed | Official free responsive iframe embed with language preselection (Java, Python, C, C++, JavaScript). No paid Judge0 or API compute required. |
+| **Hosting & CI/CD** | GitHub + Vercel Hobby | Automated Git pushes to Vercel Hobby tier (100GB bandwidth, free personal use). |
+
+---
+
+## 4. Key Subsystem Architectures
+
+### 4.1 Theme & Appearance Engine
+- **Primary Color:** `#F97316` (Vibrant Orange).
+- **Secondary Palette:** Yellow (`#EAB308`), Pink (`#EC4899`), Red (`#EF4444`), Blue (`#3B82F6`), Green (`#10B981`), Purple (`#8B5CF6`).
+- **Dark/Light Mode:** Controlled via class `.dark` on `document.documentElement` with CSS variables for semantic tokens (`--bg-primary`, `--bg-surface`, `--text-primary`, `--text-muted`, `--border-color`, `--accent-primary`).
+- **Customization Controls:** Accent color, heading typography style, button shape/hover style, card border/shadow style, and code block styling. Preferences are stored in `localStorage` for guests and synced to `profiles.theme_preferences` for logged-in users.
+
+### 4.2 Content Management & Dual-Editor Subsystem
+- **Blogger-Style HTML Editor:** Built on CodeMirror 6 with line numbers, HTML/CSS formatting, real-time Compose/Preview split mode, and robust DOMPurify sanitization preventing arbitrary scripts or malicious event handlers.
+- **Form-Based Structured Editor:** Form fields capturing problem metadata (difficulty, language, problem statement, input/output, step-by-step approach, time & space complexities, interview tips, tags, code snippets), automatically rendered into a standardized article layout.
+- **Article Lifecycle States:** `draft`, `private`, `pending_approval`, `published`, `rejected`. Enforced both in UI and at PostgreSQL RLS layer.
+
+### 4.3 Shankking AI Learning Agent Orchestration
+- **Input Channels:**
+  1. Photo / Document Upload (JPG, PNG, WEBP) -> processed via Gemini Vision API.
+  2. Direct Text Input (rich notes, formulas, concepts) -> chunked and validated.
+  3. Safe Website URL -> server-side fetched with SSRF protection (IP filtering, redirect depth limit, payload size limit).
+- **Prompt Engineering & Structured JSON Output:** Strict JSON schema validation ensuring 4 options for MCQs, exactly one verified correct answer, detailed pedagogical explanations, and difficulty ratings.
+- **Quota & Abuse Protection:** Client-side rate-limit cooldowns, server-side anonymous fingerprint tokens, global daily quota circuit breaker. If quota is exhausted, the UI gracefully informs the user and switches to existing saved question banks without attempting any paid billing.
+
+### 4.4 90/10 Question Repetition Engine
+- Algorithm guarantees a 90% new / 10% repeat balance in test sessions.
+- Pulls repeats from the user's previously attempted questions (registered user database history or guest localStorage history).
+- Built-in Levenshtein / Jaccard token text similarity prevents near-duplicate questions from appearing in the same session.
+
+### 4.5 Security Architecture
+- Zero API secrets in frontend code.
+- Supabase Row Level Security (RLS) restricts read access of drafts, private notes, and source uploads strictly to the author and verified admins.
+- HTML sanitization using an allowlist of tags and styles, stripping `<script>`, `onerror`, `onload`, and external `javascript:` protocol URLs.
+- Admin role verified through Supabase Auth user metadata and `profiles.role = 'admin'` database check, preventing client-side role forgery.
