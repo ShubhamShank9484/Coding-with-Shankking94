@@ -29,7 +29,7 @@ This application is strictly built on open-source tools and free service tiers:
 - [x] **Module 2: Theme System** (Orange Default, 6 Color Presets, Dark/Light Mode, Custom UI Styles)
 - [x] **Module 3: Authentication & Access Control** (Admin, Student, Guest permissions)
 - [x] **Module 4: Blogger-Style HTML Editor** (CodeMirror 6, TipTap Compose, Live Preview, DOMPurify, Autosave)
-- [ ] **Module 5: Form-Based Problem Editor** (Structured coding solution generator)
+- [x] **Module 5: Form-Based Editor, Article Templates & Custom Builder** (8 system templates, form editor, 16 block types builder, canvas image cropper & positioning, layout extractor, Supabase RLS)
 - [ ] **Module 6: Content Publishing Workflow** (Draft, Private, Published, Moderation states)
 - [ ] **Module 7: Dynamic Learning Hub** (Category taxonomy, languages, CS theory)
 - [ ] **Module 8: Article & Solution Display** (Syntax highlighting, multi-language tabs)

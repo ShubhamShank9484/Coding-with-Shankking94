@@ -1,7 +1,9 @@
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocalDraft } from '@/hooks/useLocalDraft';
 import { EditorMode, LocalDraft } from '@/types';
+import { TemplateCategory } from '@/types/template';
 import { EditorHeader } from '@/components/editor/EditorHeader';
 import { HtmlCodeEditor } from '@/components/editor/HtmlCodeEditor';
 import { ComposeEditor } from '@/components/editor/ComposeEditor';
@@ -13,7 +15,10 @@ import {
   DecomposedDocument,
 } from '@/utils/htmlDocumentParser';
 import { detectUnsupportedMarkup, generateExportHtml } from '@/utils/sanitizeHtml';
-import { AlertTriangle, X, CheckCircle } from 'lucide-react';
+import { extractLayoutAsTemplate } from '@/utils/articleHtmlGenerator';
+import { saveCustomTemplate } from '@/services/templateService';
+import { AlertTriangle, X, CheckCircle, LayoutTemplate, BookmarkPlus } from 'lucide-react';
+import { Button } from '@/components/common/Button';
 
 const DEFAULT_SAMPLE_HTML = `<style>
 .highlight {
@@ -81,11 +86,21 @@ Explanation: Element 45 is located at index 3.</code></pre>
 </blockquote>`;
 
 export const HtmlEditorPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
+  const location = useLocation();
+  const incomingState = location.state as {
+    incomingHtml?: string;
+    incomingTitle?: string;
+    targetMode?: EditorMode;
+  } | null;
 
-  const [title, setTitle] = useState('Binary Search in a Descending Sorted Array');
-  const [htmlContent, setHtmlContent] = useState(DEFAULT_SAMPLE_HTML);
-  const [mode, setMode] = useState<EditorMode>('compose');
+  const initialTitle = incomingState?.incomingTitle || 'Binary Search in a Descending Sorted Array';
+  const initialHtml = incomingState?.incomingHtml || DEFAULT_SAMPLE_HTML;
+  const initialMode = incomingState?.targetMode || 'compose';
+
+  const [title, setTitle] = useState(initialTitle);
+  const [htmlContent, setHtmlContent] = useState(initialHtml);
+  const [mode, setMode] = useState<EditorMode>(initialMode);
   const [splitView, setSplitView] = useState(false);
   const [isFullPreviewOpen, setIsFullPreviewOpen] = useState(false);
   const [unsupportedWarnings, setUnsupportedWarnings] = useState<string[]>([]);
@@ -93,17 +108,43 @@ export const HtmlEditorPage: React.FC = () => {
   const [isComposeModified, setIsComposeModified] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
 
+  // Template Save Modal state
+  const [isSaveTemplateModalOpen, setIsSaveTemplateModalOpen] = useState(false);
+  const [saveTemplateName, setSaveTemplateName] = useState('');
+  const [saveTemplateCategory, setSaveTemplateCategory] = useState<TemplateCategory>('custom');
+  const [saveTemplateDescription, setSaveTemplateDescription] = useState('');
+  const [saveTemplateTags, setSaveTemplateTags] = useState('algorithm, coding');
+  const [saveTemplateVisibility, setSaveTemplateVisibility] = useState<'private' | 'global'>('private');
+  const [isSavingTemplate, setIsSavingTemplate] = useState(false);
+
   // Decomposed document structure separating shell & styles from editable body
   const [decomposedDoc, setDecomposedDoc] = useState<DecomposedDocument>(() =>
-    decomposeHtml(DEFAULT_SAMPLE_HTML)
+    decomposeHtml(initialHtml)
   );
   // Current editable body content passed to TipTap in Compose view
   const [composeBodyContent, setComposeBodyContent] = useState<string>(() =>
-    decomposeHtml(DEFAULT_SAMPLE_HTML).bodyContent
+    decomposeHtml(initialHtml).bodyContent
   );
 
   // Snapshot of pristine original HTML before any edits, allowing byte-for-byte unmodified roundtrips
-  const originalSourceSnapshotRef = useRef<string>(DEFAULT_SAMPLE_HTML);
+  const originalSourceSnapshotRef = useRef<string>(initialHtml);
+
+  // Synchronize when incomingState arrives via navigation after mount
+  useEffect(() => {
+    if (incomingState?.incomingHtml) {
+      if (incomingState.incomingTitle) setTitle(incomingState.incomingTitle);
+      setHtmlContent(incomingState.incomingHtml);
+      const decomposed = decomposeHtml(incomingState.incomingHtml);
+      setDecomposedDoc(decomposed);
+      setComposeBodyContent(decomposed.bodyContent);
+      originalSourceSnapshotRef.current = incomingState.incomingHtml;
+      setIsComposeModified(false);
+      if (incomingState.targetMode) setMode(incomingState.targetMode);
+      setStatusFeedback('Article loaded from Form Editor!');
+      const timer = setTimeout(() => setStatusFeedback(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [incomingState]);
 
   // Restore draft callback
   const handleRestoreDraft = useCallback((draft: LocalDraft) => {
@@ -265,6 +306,42 @@ export const HtmlEditorPage: React.FC = () => {
     setTimeout(() => setStatusFeedback(null), 3000);
   };
 
+  // Save current HTML layout as template (Module 5 Section 10)
+  const handleSaveAsTemplateSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!saveTemplateName.trim()) return;
+
+    try {
+      setIsSavingTemplate(true);
+      const tagsArray = saveTemplateTags
+        .split(',')
+        .map((t) => t.trim().toLowerCase())
+        .filter(Boolean);
+
+      const templateToSave = extractLayoutAsTemplate(
+        htmlContent,
+        saveTemplateName.trim(),
+        saveTemplateCategory,
+        saveTemplateDescription.trim() || `Custom layout extracted from "${title}"`,
+        tagsArray
+      );
+
+      if (isAdmin && saveTemplateVisibility === 'global') {
+        templateToSave.visibility = 'global';
+      }
+
+      await saveCustomTemplate(templateToSave, user?.id, isAdmin);
+      setIsSaveTemplateModalOpen(false);
+      setStatusFeedback(`Template "${saveTemplateName.trim()}" saved to your Library!`);
+      setTimeout(() => setStatusFeedback(null), 4000);
+    } catch (err: any) {
+      console.error('Failed to save template:', err);
+      alert(err.message || 'Failed to save template.');
+    } finally {
+      setIsSavingTemplate(false);
+    }
+  };
+
   return (
     <div className="max-w-7xl mx-auto space-y-5 py-6 px-4 sm:px-6 lg:px-8">
       {/* Toast Feedback */}
@@ -289,6 +366,10 @@ export const HtmlEditorPage: React.FC = () => {
         onClearDraft={handleClearDraft}
         onRestoreOriginal={handleRestoreOriginal}
         canRestoreOriginal={isComposeModified || htmlContent !== originalSourceSnapshotRef.current}
+        onSaveAsTemplate={() => {
+          setSaveTemplateName(title || 'Custom Layout');
+          setIsSaveTemplateModalOpen(true);
+        }}
         saveStatus={saveStatus}
         lastSavedTime={lastSavedTime}
       />
@@ -358,6 +439,149 @@ export const HtmlEditorPage: React.FC = () => {
               isModal
               onClose={() => setIsFullPreviewOpen(false)}
             />
+          </div>
+        </div>
+      )}
+
+      {/* Save Current Layout as Template Modal (Module 5 Section 10) */}
+      {isSaveTemplateModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-brand/10 text-brand flex items-center justify-center">
+                  <LayoutTemplate className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 dark:text-white text-base">
+                    Save Layout as Custom Template
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Extracts block structure &amp; formatting without saving private body text.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsSaveTemplateModalOpen(false)}
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveAsTemplateSubmit} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Template Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={saveTemplateName}
+                  onChange={(e) => setSaveTemplateName(e.target.value)}
+                  placeholder="e.g. Dynamic Programming Breakdown"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                    Category
+                  </label>
+                  <select
+                    value={saveTemplateCategory}
+                    onChange={(e) => setSaveTemplateCategory(e.target.value as TemplateCategory)}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand"
+                  >
+                    <option value="coding">Coding Solution</option>
+                    <option value="tech">Technology Article</option>
+                    <option value="notes">Theory &amp; Notes</option>
+                    <option value="project">Project Idea</option>
+                    <option value="tutorial">Step-by-Step Tutorial</option>
+                    <option value="media">Image &amp; Text</option>
+                    <option value="blog">Simple Blog</option>
+                    <option value="qa">Q&amp;A Interview</option>
+                    <option value="custom">Custom Layout</option>
+                  </select>
+                </div>
+
+                {isAdmin ? (
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Visibility (Admin)
+                    </label>
+                    <select
+                      value={saveTemplateVisibility}
+                      onChange={(e) => setSaveTemplateVisibility(e.target.value as 'private' | 'global')}
+                      className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand"
+                    >
+                      <option value="private">Private (My Account Only)</option>
+                      <option value="global">Global (All Students)</option>
+                    </select>
+                  </div>
+                ) : (
+                  <div>
+                    <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                      Visibility
+                    </label>
+                    <input
+                      type="text"
+                      disabled
+                      value="Private to your account"
+                      className="w-full px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/50 text-slate-500 cursor-not-allowed"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Description
+                </label>
+                <textarea
+                  rows={2}
+                  value={saveTemplateDescription}
+                  onChange={(e) => setSaveTemplateDescription(e.target.value)}
+                  placeholder="Short description of this article layout..."
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand"
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Tags (comma separated)
+                </label>
+                <input
+                  type="text"
+                  value={saveTemplateTags}
+                  onChange={(e) => setSaveTemplateTags(e.target.value)}
+                  placeholder="e.g. dsa, dynamic programming, java"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-brand"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setIsSaveTemplateModalOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  isLoading={isSavingTemplate}
+                  leftIcon={<BookmarkPlus className="w-3.5 h-3.5" />}
+                >
+                  Save to Template Library
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       )}

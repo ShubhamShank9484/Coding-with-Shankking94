@@ -19,6 +19,8 @@ import {
   LogIn,
   UserPlus,
   FileCode,
+  LayoutTemplate,
+  FileEdit,
 } from 'lucide-react';
 import { siteConfig } from '@/config/site';
 import { Button } from '@/components/common/Button';
@@ -151,6 +153,18 @@ export const Navbar: React.FC = () => {
                   </Link>
                 )}
 
+                <Link to="/editor/templates" title="Ready-Made Article Templates">
+                  <Button size="sm" variant="ghost" leftIcon={<LayoutTemplate className="w-3.5 h-3.5 text-brand" />}>
+                    <span className="hidden xl:inline">Article </span>Templates
+                  </Button>
+                </Link>
+
+                <Link to="/editor/form" title="Form-Based Structured Editor">
+                  <Button size="sm" variant="ghost" leftIcon={<FileEdit className="w-3.5 h-3.5 text-brand" />}>
+                    Form<span className="hidden xl:inline"> Editor</span>
+                  </Button>
+                </Link>
+
                 <Link to="/editor/html" title="Write article in Blogger-style HTML & Compose Editor">
                   <Button size="sm" variant="outline" leftIcon={<FileCode className="w-3.5 h-3.5 text-brand" />}>
                     <span className="hidden lg:inline">HTML </span>Editor
@@ -269,6 +283,20 @@ export const Navbar: React.FC = () => {
                     <span>Admin Dashboard</span>
                   </Link>
                 )}
+                <Link
+                  to="/editor/templates"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <LayoutTemplate className="w-5 h-5 text-brand" />
+                  <span>Article Templates</span>
+                </Link>
+                <Link
+                  to="/editor/form"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <FileEdit className="w-5 h-5 text-brand" />
+                  <span>Form-Based Editor</span>
+                </Link>
                 <Link
                   to="/editor/html"
                   className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"

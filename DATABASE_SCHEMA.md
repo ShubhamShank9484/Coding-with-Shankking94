@@ -274,4 +274,26 @@ CREATE POLICY "Users can manage own saved questions" ON saved_questions
 -- 4. Quiz History: Private to each user
 CREATE POLICY "Users can manage own quiz attempts" ON quiz_attempts
     FOR ALL USING (auth.uid() = user_id);
+
+-- 5. Article Templates (Module 5):
+-- Public & students read global templates + private own templates
+CREATE POLICY "Public read global article templates" ON public.article_templates
+    FOR SELECT USING (visibility = 'global');
+
+CREATE POLICY "Users read own article templates" ON public.article_templates
+    FOR SELECT USING (auth.uid() = owner_id);
+
+CREATE POLICY "Admins manage all article templates" ON public.article_templates
+    FOR ALL USING (
+        EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'admin')
+    );
+
+CREATE POLICY "Users manage own article templates" ON public.article_templates
+    FOR INSERT WITH CHECK (auth.uid() = owner_id);
+
+CREATE POLICY "Users update own article templates" ON public.article_templates
+    FOR UPDATE USING (auth.uid() = owner_id AND visibility = 'private');
+
+CREATE POLICY "Users delete own article templates" ON public.article_templates
+    FOR DELETE USING (auth.uid() = owner_id AND visibility = 'private');
 ```

@@ -94,7 +94,12 @@ flowchart TD
   - **HTML Import & Export:** Upload `.html`/`.htm` files (with 5MB validation), paste raw HTML, and export/download self-contained styled HTML documents.
   - **LocalStorage Autosave:** Scoped per user ID (`shankking94_editor_draft_${userId}`), debounced automatic save, status indicator (Saving, Saved with timestamp, Unsaved), and draft restoration.
   - **Access Control:** Restricted via `ProtectedRoute` to authenticated Admins and Students; unauthenticated Guests are redirected to `/login`.
-- **Form-Based Structured Editor:** Form fields capturing problem metadata (difficulty, language, problem statement, input/output, step-by-step approach, time & space complexities, interview tips, tags, code snippets) to be implemented in Module 5.
+- **Form-Based Structured Editor & Article Templates (Module 5 Completed):**
+  - **Ready-Made Template Library (`/editor/templates`):** 8 pre-built system templates (Coding Solution, Technology Article, Theory & Study Notes, Project Idea, Step-by-Step Tutorial, Image & Text Article, Simple Blog Post, Q&A and Interview) with category filtering, search, and full structure preview modal.
+  - **Form-Based Article Editor (`/editor/form`):** Dynamic form generator based on template blocks, live side-by-side sandboxed preview, section addition/removal, HTML5 canvas image editor (crop aspects 1:1, 4:3, 16:9, free; rotation; small/medium/large/full/custom sizing; left/right text-wrapping and center positioning), debounced autosave (`shankking94_form_draft_${userId}`), and seamless handoff to Module 4 Compose or HTML view.
+  - **Visual Custom Template Builder (`/editor/templates/create`):** Palette of 16 modular block types, drag/reordering, duplication, deletion, property configuration, and saving to `public.article_templates` or offline local storage.
+  - **Save Current Layout as Template:** Layout extractor in both Form and HTML editors that strips private text content and saves clean structural schemas into the template library.
+  - **Supabase Integration & RLS:** Dedicated `public.article_templates` table with public global access, private user isolation, and admin global publishing controls.
 - **Article Lifecycle States:** `draft`, `private`, `pending_approval`, `published`, `rejected` to be permanently managed in Supabase PostgreSQL in Module 6.
 
 ### 4.3 Shankking AI Learning Agent Orchestration

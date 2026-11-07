@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Code,
   Edit3,
@@ -16,6 +17,8 @@ import {
   ClipboardPaste,
   X,
   RotateCcw,
+  LayoutTemplate,
+  FileEdit,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { EditorMode } from '@/types';
@@ -34,6 +37,7 @@ interface EditorHeaderProps {
   onClearDraft: () => void;
   onRestoreOriginal?: () => void;
   canRestoreOriginal?: boolean;
+  onSaveAsTemplate?: () => void;
   saveStatus: SaveStatus;
   lastSavedTime: string | null;
 }
@@ -51,6 +55,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
   onClearDraft,
   onRestoreOriginal,
   canRestoreOriginal = false,
+  onSaveAsTemplate,
   saveStatus,
   lastSavedTime,
 }) => {
@@ -216,6 +221,33 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
           >
             Export HTML
           </Button>
+
+          {/* Save Current Layout as Template (Module 5) */}
+          {onSaveAsTemplate && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={onSaveAsTemplate}
+              leftIcon={<LayoutTemplate className="w-3.5 h-3.5 text-brand" />}
+              title="Extract article layout and save as a reusable template"
+            >
+              Save as Template
+            </Button>
+          )}
+
+          {/* Quick links to Templates & Form Editor */}
+          <div className="hidden xl:flex items-center gap-1 border-l border-slate-200 dark:border-slate-800 pl-2 ml-1">
+            <Link to="/editor/templates" title="Browse Ready-Made Templates">
+              <Button variant="ghost" size="sm" leftIcon={<LayoutTemplate className="w-3.5 h-3.5 text-brand" />}>
+                Templates
+              </Button>
+            </Link>
+            <Link to="/editor/form" title="Form-Based Editor">
+              <Button variant="ghost" size="sm" leftIcon={<FileEdit className="w-3.5 h-3.5 text-brand" />}>
+                Form
+              </Button>
+            </Link>
+          </div>
 
           {/* Restore Original Snapshot Button */}
           {canRestoreOriginal && onRestoreOriginal && (

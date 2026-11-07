@@ -53,3 +53,19 @@
 - **Backend Secrets:**
   - Gemini API keys and Supabase `SERVICE_ROLE` keys are stored only as secure server environment secrets in Supabase Edge Functions.
   - Never committed to Git repository or logged in client console.
+
+---
+
+## 7. Article Templates & Form Editor Security (Module 5)
+
+- **Template Visibility Isolation:**
+  - Students can only create and manage `private` custom templates scoped to their own `owner_id`.
+  - Only authenticated administrators with verified `role = 'admin'` in `public.profiles` can publish or update `global` templates visible to all students.
+  - RLS policies enforce this boundary at the database layer (`WITH CHECK (auth.uid() = owner_id AND visibility = 'private')`).
+- **Client-Side Image Processing Security:**
+  - Image cropping, rotation, and sizing are executed entirely client-side using native HTML5 Canvas (`document.createElement('canvas')`).
+  - No untrusted binaries or server-side image processing libraries are executed.
+  - Object URLs are revoked immediately after use to prevent memory leaks and unauthorized reuse.
+- **Markup & Layout Extraction Security:**
+  - Extracting templates from existing HTML articles (`extractLayoutAsTemplate`) parses the DOM in a sandboxed parser, strips all user text, and retains only structural block definitions.
+  - Scripts, inline event handlers, and data bindings are omitted from generated template schemas.

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, CheckSquare, Sparkles, Bookmark, User, Clock, ShieldCheck, ArrowRight, Terminal, FileCode } from 'lucide-react';
+import { BookOpen, CheckSquare, Sparkles, Bookmark, User, Clock, ShieldCheck, ArrowRight, Terminal, FileCode, LayoutTemplate, FileEdit } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
 import { Badge } from '@/components/common/Badge';
@@ -102,9 +102,19 @@ export const DashboardPage: React.FC = () => {
               Online Compiler
             </Button>
           </Link>
+          <Link to="/editor/templates">
+            <Button size="sm" variant="outline" leftIcon={<LayoutTemplate className="w-4 h-4 text-brand" />}>
+              Article Templates
+            </Button>
+          </Link>
+          <Link to="/editor/form">
+            <Button size="sm" variant="outline" leftIcon={<FileEdit className="w-4 h-4 text-brand" />}>
+              Form Editor
+            </Button>
+          </Link>
           <Link to="/editor/html">
             <Button size="sm" variant="outline" leftIcon={<FileCode className="w-4 h-4 text-brand" />}>
-              Write in HTML Editor
+              HTML Editor
             </Button>
           </Link>
         </div>

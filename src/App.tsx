@@ -15,6 +15,9 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { AdminDashboardPage } from '@/pages/AdminDashboardPage';
 import { UnauthorizedPage } from '@/pages/UnauthorizedPage';
 import { HtmlEditorPage } from '@/pages/HtmlEditorPage';
+import { TemplateLibraryPage } from '@/pages/TemplateLibraryPage';
+import { FormEditorPage } from '@/pages/FormEditorPage';
+import { CustomTemplateBuilderPage } from '@/pages/CustomTemplateBuilderPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminRoute } from '@/components/auth/AdminRoute';
 import { BookOpen, Sparkles, CheckSquare, Terminal, FolderGit2, Bookmark } from 'lucide-react';
@@ -103,6 +106,38 @@ export const App: React.FC = () => {
             <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
             {/* Protected Student Routes */}
+            <Route
+              path="/editor/templates"
+              element={
+                <ProtectedRoute>
+                  <TemplateLibraryPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/editor/form"
+              element={
+                <ProtectedRoute>
+                  <FormEditorPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/editor/templates/create"
+              element={
+                <ProtectedRoute>
+                  <CustomTemplateBuilderPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/editor/templates/edit/:id"
+              element={
+                <ProtectedRoute>
+                  <CustomTemplateBuilderPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/editor/html"
               element={

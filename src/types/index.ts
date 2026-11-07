@@ -124,3 +124,5 @@ export interface LocalDraft {
   originalSourceSnapshot?: string;
   preservedCss?: string;
 }
+
+export * from './template';

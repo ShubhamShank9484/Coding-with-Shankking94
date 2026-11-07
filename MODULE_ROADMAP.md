@@ -13,7 +13,7 @@
 | **2** | **Theme & Appearance Engine** | Dynamic CSS variables, Orange default theme, 6 alternative accent presets, Dark/Light mode persistence, Heading/Button/Card/Code styles, Live Customization Preview | **COMPLETED** |
 | **3** | **Authentication & Role Access Control** | Supabase Auth integration, Profile table, Roles (Admin, Student, Guest), Protected Route Guards, Guest state bridging | **COMPLETED** |
 | **4** | **Blogger-Style HTML Editor** | CodeMirror 6 HTML/CSS editor, TipTap Compose editor, bidirectional sync, Sandboxed iframe preview, DOMPurify sanitization & XSS guard, LocalStorage autosave, HTML import/export | **COMPLETED** |
-| **5** | **Form-Based Structured Problem Editor** | Structured input for coding solutions, time/space complexities, approach, code snippets, tags, standardized article generation | Queued |
+| **5** | **Form-Based Editor, Article Templates & Custom Builder** | 8 System templates, dynamic form editor, visual template builder with 16 block types, HTML5 canvas cropper & responsive positioning, save layout as template, Supabase RLS schema | **COMPLETED** |
 | **6** | **Publishing & Content Lifecycle Workflow** | PostgreSQL status states (`draft`, `private`, `published`, `pending_approval`, `rejected`), RLS enforcement, Revision history | Queued |
 | **7** | **Dynamic Learning Hub** | Dynamic category and subcategory hierarchy (Java, Python, C++, DSA, Theory, Notes, Web, AI), admin-customizable taxonomy | Queued |
 | **8** | **Article & Coding Solution Display** | Reader view, copy-code button, multi-language tab switch, syntax highlighting, related topics, previous/next navigation | Queued |
