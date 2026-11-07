@@ -18,6 +18,7 @@ import {
   LayoutDashboard,
   LogIn,
   UserPlus,
+  FileCode,
 } from 'lucide-react';
 import { siteConfig } from '@/config/site';
 import { Button } from '@/components/common/Button';
@@ -150,6 +151,12 @@ export const Navbar: React.FC = () => {
                   </Link>
                 )}
 
+                <Link to="/editor/html" title="Write article in Blogger-style HTML & Compose Editor">
+                  <Button size="sm" variant="outline" leftIcon={<FileCode className="w-3.5 h-3.5 text-brand" />}>
+                    <span className="hidden lg:inline">HTML </span>Editor
+                  </Button>
+                </Link>
+
                 {/* Profile Link */}
                 <Link
                   to="/profile"
@@ -262,6 +269,13 @@ export const Navbar: React.FC = () => {
                     <span>Admin Dashboard</span>
                   </Link>
                 )}
+                <Link
+                  to="/editor/html"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <FileCode className="w-5 h-5 text-brand" />
+                  <span>HTML &amp; Compose Editor</span>
+                </Link>
                 <Link
                   to="/dashboard"
                   className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"

@@ -14,6 +14,7 @@ import { ProfilePage } from '@/pages/ProfilePage';
 import { DashboardPage } from '@/pages/DashboardPage';
 import { AdminDashboardPage } from '@/pages/AdminDashboardPage';
 import { UnauthorizedPage } from '@/pages/UnauthorizedPage';
+import { HtmlEditorPage } from '@/pages/HtmlEditorPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminRoute } from '@/components/auth/AdminRoute';
 import { BookOpen, Sparkles, CheckSquare, Terminal, FolderGit2, Bookmark } from 'lucide-react';
@@ -102,6 +103,14 @@ export const App: React.FC = () => {
             <Route path="/unauthorized" element={<UnauthorizedPage />} />
 
             {/* Protected Student Routes */}
+            <Route
+              path="/editor/html"
+              element={
+                <ProtectedRoute>
+                  <HtmlEditorPage />
+                </ProtectedRoute>
+              }
+            />
             <Route
               path="/profile"
               element={

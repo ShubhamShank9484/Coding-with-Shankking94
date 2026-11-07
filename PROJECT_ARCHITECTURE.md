@@ -85,10 +85,17 @@ flowchart TD
 - **Dark/Light Mode:** Controlled via class `.dark` on `document.documentElement` with CSS variables for semantic tokens (`--bg-primary`, `--bg-surface`, `--text-primary`, `--text-muted`, `--border-color`, `--accent-primary`).
 - **Customization Controls:** Accent color, heading typography style, button shape/hover style, card border/shadow style, and code block styling. Preferences are stored in `localStorage` for guests and synced to `profiles.theme_preferences` for logged-in users.
 
-### 4.2 Content Management & Dual-Editor Subsystem
-- **Blogger-Style HTML Editor:** Built on CodeMirror 6 with line numbers, HTML/CSS formatting, real-time Compose/Preview split mode, and robust DOMPurify sanitization preventing arbitrary scripts or malicious event handlers.
-- **Form-Based Structured Editor:** Form fields capturing problem metadata (difficulty, language, problem statement, input/output, step-by-step approach, time & space complexities, interview tips, tags, code snippets), automatically rendered into a standardized article layout.
-- **Article Lifecycle States:** `draft`, `private`, `pending_approval`, `published`, `rejected`. Enforced both in UI and at PostgreSQL RLS layer.
+### 4.2 Content Management & Dual-Editor Subsystem (Module 4 Implemented)
+- **Blogger-Style Content Editor (`/editor/html`):**
+  - **HTML View (CodeMirror 6):** Full HTML & CSS syntax highlighting, line numbers, automatic bracket matching, auto-closing tags, search & replace, folding, copy source code, select all, undo/redo, responsive layout, dark/light theme integration.
+  - **Compose View (TipTap):** Visual rich-text authoring with Blogger formatting toolbar: Headings 1-3 & Paragraph, Bold, Italic, Underline, Strikethrough, Text alignment (left/center/right/justify), Bulleted/Numbered lists, Blockquote, Divider, Hyperlinks, Image by URL, Tables (insert, add/delete rows/cols), Inline Code & Code Blocks, Undo/Redo.
+  - **Bidirectional Synchronization:** Single source of truth in HTML. When switching to Compose, unsupported tags/scripts are detected and flagged with a non-blocking warning. If Compose is not modified, original HTML source is preserved byte-for-byte without unwanted reformatting.
+  - **Live Preview System:** Isolated sandboxed iframe (`sandbox="allow-same-origin"`, strictly no `allow-scripts` so JavaScript cannot execute), DOMPurify sanitization, and responsive device simulator frames (Desktop 100%, Tablet 768px, Mobile 375px). Supports side-by-side split view and fullscreen modal.
+  - **HTML Import & Export:** Upload `.html`/`.htm` files (with 5MB validation), paste raw HTML, and export/download self-contained styled HTML documents.
+  - **LocalStorage Autosave:** Scoped per user ID (`shankking94_editor_draft_${userId}`), debounced automatic save, status indicator (Saving, Saved with timestamp, Unsaved), and draft restoration.
+  - **Access Control:** Restricted via `ProtectedRoute` to authenticated Admins and Students; unauthenticated Guests are redirected to `/login`.
+- **Form-Based Structured Editor:** Form fields capturing problem metadata (difficulty, language, problem statement, input/output, step-by-step approach, time & space complexities, interview tips, tags, code snippets) to be implemented in Module 5.
+- **Article Lifecycle States:** `draft`, `private`, `pending_approval`, `published`, `rejected` to be permanently managed in Supabase PostgreSQL in Module 6.
 
 ### 4.3 Shankking AI Learning Agent Orchestration
 - **Input Channels:**

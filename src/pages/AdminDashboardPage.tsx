@@ -1,5 +1,7 @@
 import React from 'react';
-import { ShieldCheck, Users, FileText, CheckCircle2, AlertTriangle, Key, Terminal } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ShieldCheck, Users, FileText, CheckCircle2, AlertTriangle, Key, Terminal, FileCode } from 'lucide-react';
+import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
 import { Heading } from '@/components/common/Heading';
@@ -38,6 +40,14 @@ SELECT id, email, role, created_at FROM public.profiles WHERE role = 'admin';`;
         <p className="text-sm text-slate-600 dark:text-slate-400 max-w-2xl leading-relaxed">
           Welcome, <strong className="text-slate-900 dark:text-white">{profile?.fullName || user?.email}</strong>. You have full administrative access to manage educational content, student submissions, taxonomy, and system defaults.
         </p>
+
+        <div className="pt-2">
+          <Link to="/editor/html">
+            <Button size="sm" variant="primary" leftIcon={<FileCode className="w-4 h-4" />}>
+              Open HTML &amp; Compose Editor
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Admin KPI Cards */}

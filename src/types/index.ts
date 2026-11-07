@@ -112,3 +112,13 @@ export interface ThemeConfig {
   codeBlockStyle: CodeBlockStyle;
   isDarkMode: boolean;
 }
+
+export type EditorMode = 'html' | 'compose';
+export type PreviewDevice = 'desktop' | 'tablet' | 'mobile';
+
+export interface LocalDraft {
+  title: string;
+  htmlContent: string;
+  activeMode: EditorMode;
+  lastSavedAt: string;
+}

@@ -19,11 +19,18 @@
 
 ## 2. HTML Sanitization & XSS Defense
 
-- **Blogger HTML Articles:**
-  - Blogger imports and user-provided HTML are parsed through an allowlist sanitizer before rendering.
-  - Disallowed elements: `<script>`, `<iframe src="javascript:...">`, `<object>`, `<embed>`, `<form>`, `<button onclick="...">`.
-  - Disallowed attributes: all inline `on*` event handlers (`onload`, `onerror`, `onmouseover`, etc.).
-  - Allowed styling: safe inline CSS properties (color, background, font-size, margin, padding, border, text-align).
+- **Blogger HTML Articles (Module 4):**
+  - All user-supplied and imported HTML is parsed through `DOMPurify` before rendering or exporting.
+  - **Allowed tags:** `h1`-`h6`, `p`, `span`, `div`, `strong`, `b`, `em`, `i`, `u`, `s`, `strike`, `del`, `code`, `pre`, `blockquote`, `ul`, `ol`, `li`, `a`, `img`, `table`, `thead`, `tbody`, `tr`, `th`, `td`, `hr`, `br`, `figure`, `figcaption`, `sub`, `sup`, `mark`, `kbd`, `details`, `summary`.
+  - **Forbidden tags:** `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, `<input>`, `<button>`, `<textarea>`, `<select>`, `<link>`, `<meta>`, `<base>`, `<applet>`.
+  - **Forbidden attributes:** all inline `on*` event handlers (`onload`, `onerror`, `onclick`, `onmouseover`, etc.) and `javascript:` URIs.
+  - **Allowed URI protocols:** `https:`, `http:`, `mailto:`, `tel:`, and safe `data:image/` URLs.
+  - **Isolated Sandboxed Iframe Preview:**
+    - Preview renders inside `<iframe sandbox="allow-same-origin">`.
+    - Critically, `allow-scripts` is omitted so scripts can NEVER execute under any circumstances.
+  - **Import & File Upload Safety:**
+    - Validates file extensions (`.html`, `.htm`) and enforces a strict 5 MB file size limit.
+    - Sanitizes on import and safe export.
 
 ---
 
