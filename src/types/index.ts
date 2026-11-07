@@ -1,5 +1,16 @@
 export type UserRole = 'admin' | 'student' | 'guest';
 
+export interface UserProfile {
+  id: string;
+  email: string;
+  fullName: string | null;
+  avatarUrl: string | null;
+  role: 'admin' | 'student';
+  themePreferences?: Partial<ThemeConfig> | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export type PostStatus = 'draft' | 'private' | 'pending_approval' | 'published' | 'rejected';
 export type PostEditorType = 'html' | 'form';
 export type DifficultyLevel = 'Easy' | 'Medium' | 'Hard' | 'Expert';

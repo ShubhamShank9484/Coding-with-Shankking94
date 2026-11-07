@@ -1,19 +1,46 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, Sun, Moon, Terminal, Sparkles, BookOpen, CheckSquare, Code2, FolderGit2, Settings } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Menu,
+  X,
+  Sun,
+  Moon,
+  Terminal,
+  Sparkles,
+  BookOpen,
+  CheckSquare,
+  Code2,
+  FolderGit2,
+  Settings,
+  User,
+  LogOut,
+  ShieldCheck,
+  LayoutDashboard,
+  LogIn,
+  UserPlus,
+} from 'lucide-react';
 import { siteConfig } from '@/config/site';
 import { Button } from '@/components/common/Button';
+import { Badge } from '@/components/common/Badge';
 import { useTheme } from '@/hooks/useTheme';
+import { useAuth } from '@/hooks/useAuth';
 
 export const Navbar: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const { theme, toggleDarkMode } = useTheme();
+  const { user, profile, role, isAuthenticated, isAdmin, signOut } = useAuth();
 
   // Close mobile drawer on route change
   useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [location.pathname]);
+
+  const handleLogout = async () => {
+    await signOut();
+    navigate('/');
+  };
 
   const navLinks = [
     { label: 'Learn', href: '/learn', icon: BookOpen },
@@ -22,6 +49,8 @@ export const Navbar: React.FC = () => {
     { label: 'Compiler', href: '/compiler', icon: Terminal },
     { label: 'Projects', href: '/projects', icon: FolderGit2 },
   ];
+
+  const displayName = profile?.fullName || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md transition-colors duration-200">
@@ -95,12 +124,59 @@ export const Navbar: React.FC = () => {
               <Settings className="w-5 h-5" />
             </Link>
 
-            {/* CTA Button */}
-            <Link to="/practice" className="hidden lg:inline-flex">
-              <Button size="sm" variant="primary">
-                Practice Now
-              </Button>
-            </Link>
+            {/* Auth Buttons: Guest vs Student vs Admin */}
+            {isAuthenticated ? (
+              <div className="hidden sm:flex items-center gap-2">
+                {isAdmin ? (
+                  <Link to="/admin">
+                    <Badge variant="brand" size="sm" className="hover:scale-105 transition-transform cursor-pointer">
+                      <ShieldCheck className="w-3.5 h-3.5 mr-1" />
+                      <span>Admin</span>
+                    </Badge>
+                  </Link>
+                ) : (
+                  <Link to="/dashboard">
+                    <Button size="sm" variant="outline" leftIcon={<LayoutDashboard className="w-3.5 h-3.5" />}>
+                      Dashboard
+                    </Button>
+                  </Link>
+                )}
+
+                {/* Profile Link */}
+                <Link
+                  to="/profile"
+                  title={`Signed in as ${displayName}`}
+                  className="flex items-center gap-1.5 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                >
+                  <div className="w-7 h-7 rounded-full bg-brand text-white flex items-center justify-center font-bold text-xs shadow-inner">
+                    {displayName[0].toUpperCase()}
+                  </div>
+                  <span className="hidden lg:inline max-w-[90px] truncate">{displayName}</span>
+                </Link>
+
+                {/* Logout Button */}
+                <button
+                  onClick={handleLogout}
+                  title="Sign Out"
+                  className="p-2 text-slate-400 hover:text-red-500 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <LogOut className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
+              <div className="hidden sm:flex items-center gap-2">
+                <Link to="/login">
+                  <Button size="sm" variant="ghost" leftIcon={<LogIn className="w-4 h-4" />}>
+                    Sign In
+                  </Button>
+                </Link>
+                <Link to="/register">
+                  <Button size="sm" variant="primary" leftIcon={<UserPlus className="w-4 h-4" />}>
+                    Register
+                  </Button>
+                </Link>
+              </div>
+            )}
 
             {/* Mobile Menu Button */}
             <button
@@ -145,6 +221,67 @@ export const Navbar: React.FC = () => {
               </Link>
             );
           })}
+
+          {/* Mobile Auth Links */}
+          <div className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-1">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 px-3 py-1">
+              Account
+            </div>
+            {isAuthenticated ? (
+              <>
+                <div className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 flex items-center justify-between">
+                  <span>Signed in as <strong>{displayName}</strong></span>
+                  <Badge variant={role === 'admin' ? 'brand' : 'neutral'} size="sm">
+                    {role.toUpperCase()}
+                  </Badge>
+                </div>
+                {isAdmin && (
+                  <Link
+                    to="/admin"
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-brand font-semibold hover:bg-brand-light/50"
+                  >
+                    <ShieldCheck className="w-5 h-5 text-brand" />
+                    <span>Admin Dashboard</span>
+                  </Link>
+                )}
+                <Link
+                  to="/dashboard"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <LayoutDashboard className="w-5 h-5 text-slate-500" />
+                  <span>Student Dashboard</span>
+                </Link>
+                <Link
+                  to="/profile"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <User className="w-5 h-5 text-slate-500" />
+                  <span>My Profile</span>
+                </Link>
+                <button
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 text-left font-medium"
+                >
+                  <LogOut className="w-5 h-5 text-red-500" />
+                  <span>Sign Out</span>
+                </button>
+              </>
+            ) : (
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                <Link to="/login" className="w-full">
+                  <Button variant="outline" size="sm" className="w-full" leftIcon={<LogIn className="w-4 h-4" />}>
+                    Sign In
+                  </Button>
+                </Link>
+                <Link to="/register" className="w-full">
+                  <Button variant="primary" size="sm" className="w-full" leftIcon={<UserPlus className="w-4 h-4" />}>
+                    Register
+                  </Button>
+                </Link>
+              </div>
+            )}
+          </div>
+
           <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <Link
               to="/settings"

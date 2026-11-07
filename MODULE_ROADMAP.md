@@ -11,7 +11,7 @@
 |:---:|---|---|:---:|
 | **1** | **Project Foundation** | React 18, Vite, TypeScript, Tailwind CSS, Folder Architecture, Global Base CSS, App Layout, Responsive Shell, Home Skeleton, Comprehensive Project Specs | **COMPLETED** |
 | **2** | **Theme & Appearance Engine** | Dynamic CSS variables, Orange default theme, 6 alternative accent presets, Dark/Light mode persistence, Heading/Button/Card/Code styles, Live Customization Preview | **COMPLETED** |
-| **3** | **Authentication & Role Access Control** | Supabase Auth integration, Profile table, Roles (Admin, Student, Guest), Protected Route Guards, Guest state bridging | Queued |
+| **3** | **Authentication & Role Access Control** | Supabase Auth integration, Profile table, Roles (Admin, Student, Guest), Protected Route Guards, Guest state bridging | **COMPLETED** |
 | **4** | **Blogger-Style HTML Editor** | CodeMirror 6 HTML/CSS editor, syntax highlighting, line numbers, Compose/Preview dual view, DOMPurify sanitization & XSS guard | Queued |
 | **5** | **Form-Based Structured Problem Editor** | Structured input for coding solutions, time/space complexities, approach, code snippets, tags, standardized article generation | Queued |
 | **6** | **Publishing & Content Lifecycle Workflow** | PostgreSQL status states (`draft`, `private`, `published`, `pending_approval`, `rejected`), RLS enforcement, Revision history | Queued |
