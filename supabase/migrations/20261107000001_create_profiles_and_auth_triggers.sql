@@ -1,6 +1,6 @@
 -- ====================================================================
 -- Coding with Shankking94 - Module 3: Authentication & Role Access
--- Migration: Create Profiles Table, Role Trigger, and Row Level Security
+-- Migration: Create Profiles Table, Role Trigger, and Non-Recursive RLS
 -- ====================================================================
 
 -- 1. Create profiles table
@@ -40,22 +40,7 @@ CREATE TRIGGER update_profiles_timestamp
   BEFORE UPDATE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
--- 3. Security Definer Helper: is_admin()
--- Safely checks if current user has 'admin' role without recursive RLS loop
-CREATE OR REPLACE FUNCTION public.is_admin()
-RETURNS BOOLEAN
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public, auth
-AS $$
-  SELECT EXISTS (
-    SELECT 1 FROM public.profiles
-    WHERE id = auth.uid() AND role = 'admin'
-  );
-$$;
-
--- 4. User Registration Trigger on auth.users
+-- 3. User Registration Trigger on auth.users
 -- Automatically provisions student profile on signup
 -- SECURITY: Hardcodes 'student' role. NEVER trusts client user_metadata for role!
 CREATE OR REPLACE FUNCTION public.handle_new_user()
@@ -75,10 +60,10 @@ BEGIN
   )
   VALUES (
     NEW.id,
-    NEW.email,
+    LOWER(TRIM(NEW.email)),
     COALESCE(NEW.raw_user_meta_data->>'full_name', ''),
     COALESCE(NEW.raw_user_meta_data->>'avatar_url', ''),
-    'student', -- Strict rule: All public signups are student
+    'student', -- Strict rule: All public signups default to student
     COALESCE(
       NEW.raw_user_meta_data->'theme_preferences',
       '{"accentColor": "orange", "headingStyle": "modern", "buttonStyle": "rounded", "cardStyle": "elevated", "codeBlockStyle": "dark-editor", "isDarkMode": false}'::jsonb
@@ -86,7 +71,11 @@ BEGIN
   )
   ON CONFLICT (id) DO UPDATE SET
     email = EXCLUDED.email,
-    full_name = COALESCE(EXCLUDED.full_name, public.profiles.full_name);
+    full_name = CASE
+      WHEN public.profiles.full_name IS NULL OR public.profiles.full_name = ''
+      THEN EXCLUDED.full_name
+      ELSE public.profiles.full_name
+    END;
   RETURN NEW;
 END;
 $$;
@@ -96,8 +85,85 @@ CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
--- 5. Anti-Role-Escalation Trigger
--- Prevents non-admin users from altering their role field
+-- 4. Enable Row Level Security (RLS)
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+
+-- 5. Helper Function: is_admin()
+-- Evaluates whether caller holds 'admin' role in public.profiles or app_metadata
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+DECLARE
+  caller_role TEXT;
+BEGIN
+  -- Reads caller's own role using the simple primary key lookup
+  SELECT role INTO caller_role
+  FROM public.profiles
+  WHERE id = auth.uid();
+  
+  RETURN LOWER(TRIM(COALESCE(caller_role, ''))) = 'admin';
+END;
+$$;
+
+-- 6. Clean Non-Recursive RLS Policies
+-- Policy 1: Any user can read their own profile (NO function calls, NO recursion risk)
+DROP POLICY IF EXISTS "Users can read own profile" ON public.profiles;
+DROP POLICY IF EXISTS "Users can read own profile or admin reads all" ON public.profiles;
+CREATE POLICY "Users can read own profile"
+  ON public.profiles
+  FOR SELECT
+  USING (
+    auth.uid() = id
+  );
+
+-- Policy 2: Admins can inspect other user profiles
+DROP POLICY IF EXISTS "Admins can read all profiles" ON public.profiles;
+CREATE POLICY "Admins can read all profiles"
+  ON public.profiles
+  FOR SELECT
+  USING (
+    auth.uid() != id AND public.is_admin()
+  );
+
+-- Policy 3: Users can update their own permitted profile fields
+DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
+CREATE POLICY "Users can update own profile"
+  ON public.profiles
+  FOR UPDATE
+  USING (
+    auth.uid() = id
+  )
+  WITH CHECK (
+    auth.uid() = id
+  );
+
+-- Policy 4: Admins can update any profile
+DROP POLICY IF EXISTS "Admins can update all profiles" ON public.profiles;
+CREATE POLICY "Admins can update all profiles"
+  ON public.profiles
+  FOR UPDATE
+  USING (
+    auth.uid() != id AND public.is_admin()
+  )
+  WITH CHECK (
+    auth.uid() != id AND public.is_admin()
+  );
+
+-- Policy 5: Allow inserts from triggers and signup provisioning
+DROP POLICY IF EXISTS "Enable insert for authenticated users and triggers" ON public.profiles;
+CREATE POLICY "Enable insert for authenticated users and triggers"
+  ON public.profiles
+  FOR INSERT
+  WITH CHECK (
+    auth.uid() = id OR auth.role() = 'service_role' OR auth.uid() IS NULL
+  );
+
+-- 7. Anti-Role-Escalation Trigger
+-- Prevents non-admin callers from modifying the 'role' column
 CREATE OR REPLACE FUNCTION public.prevent_role_escalation()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -118,39 +184,6 @@ DROP TRIGGER IF EXISTS check_profile_role_update ON public.profiles;
 CREATE TRIGGER check_profile_role_update
   BEFORE UPDATE ON public.profiles
   FOR EACH ROW EXECUTE FUNCTION public.prevent_role_escalation();
-
--- 6. Enable Row Level Security (RLS)
-ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-
--- Policy 1: Users can read their own profile; Admins can read all profiles
-DROP POLICY IF EXISTS "Users can read own profile or admin reads all" ON public.profiles;
-CREATE POLICY "Users can read own profile or admin reads all"
-  ON public.profiles
-  FOR SELECT
-  USING (
-    auth.uid() = id OR public.is_admin()
-  );
-
--- Policy 2: Users can update their own profile; Admins can update any profile
-DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
-CREATE POLICY "Users can update own profile"
-  ON public.profiles
-  FOR UPDATE
-  USING (
-    auth.uid() = id OR public.is_admin()
-  )
-  WITH CHECK (
-    auth.uid() = id OR public.is_admin()
-  );
-
--- Policy 3: Allow system trigger / service to insert profile
-DROP POLICY IF EXISTS "Enable insert for authenticated users and triggers" ON public.profiles;
-CREATE POLICY "Enable insert for authenticated users and triggers"
-  ON public.profiles
-  FOR INSERT
-  WITH CHECK (
-    auth.uid() = id OR auth.role() = 'service_role' OR auth.uid() IS NULL
-  );
 
 -- ====================================================================
 -- Initial Administrator Setup Instruction:

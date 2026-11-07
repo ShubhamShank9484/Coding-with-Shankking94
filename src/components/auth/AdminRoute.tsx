@@ -7,10 +7,11 @@ interface AdminRouteProps {
 }
 
 export const AdminRoute: React.FC<AdminRouteProps> = ({ children }) => {
-  const { isAuthenticated, isAdmin, loading } = useAuth();
+  const { isAuthenticated, isAdmin, loading, profile } = useAuth();
   const location = useLocation();
 
-  if (loading) {
+  // Guard against race conditions where auth session is restored but profile is still resolving
+  if (loading || (isAuthenticated && profile === null)) {
     return (
       <div className="min-h-[50vh] flex flex-col items-center justify-center gap-3">
         <div className="w-10 h-10 border-4 border-slate-200 dark:border-slate-800 border-t-brand rounded-full animate-spin" />

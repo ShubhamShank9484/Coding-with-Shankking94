@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Code2, Mail, Lock, Eye, EyeOff, AlertCircle, ArrowRight, ShieldAlert } from 'lucide-react';
+import { Code2, Mail, Lock, Eye, EyeOff, AlertCircle, ArrowRight, ShieldAlert, Database } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
 import { Heading } from '@/components/common/Heading';
@@ -10,33 +10,54 @@ export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { signIn, isConfigured } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Redirect destination from protected route navigation state
-  const fromLocation = (location.state as { from?: { pathname: string } })?.from?.pathname || '/dashboard';
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !password) {
-      setFormError('Please fill in both email and password.');
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanEmail || !password) {
+      setAuthError('Please fill in both email and password.');
+      setProfileError(null);
       return;
     }
 
     setIsSubmitting(true);
-    setFormError(null);
+    setAuthError(null);
+    setProfileError(null);
 
-    const { error, user } = await signIn(email.trim(), password);
+    const { error, user, profile, profileError: profErr } = await signIn(cleanEmail, password);
     setIsSubmitting(false);
 
     if (error) {
-      setFormError(error.message || 'Invalid email or password. Please try again.');
-    } else if (user) {
-      navigate(fromLocation, { replace: true });
+      // Pure Supabase Auth credential / confirmation issue
+      let msg = error.message;
+      if (msg.toLowerCase().includes('invalid login credentials')) {
+        msg = 'Invalid login credentials. Please check your email address and password. If this is a newly registered account, verify that email confirmation is completed in your Supabase Auth project.';
+      }
+      setAuthError(msg);
+      return;
+    }
+
+    if (profErr) {
+      // Supabase Auth succeeded, but querying public.profiles failed (e.g. RLS policy issue)
+      setProfileError(`Authentication succeeded, but failed to load user profile: ${profErr.message}. If this persists, verify Row Level Security (RLS) policies on public.profiles.`);
+    }
+
+    if (user) {
+      // Smart destination routing:
+      // If user is admin and arrived without a referral URL, route directly to /admin
+      const explicitFrom = (location.state as { from?: { pathname: string } })?.from?.pathname;
+      const isAdmin = profile?.role === 'admin' || user.app_metadata?.role === 'admin';
+      const targetDestination = explicitFrom || (isAdmin ? '/admin' : '/dashboard');
+
+      navigate(targetDestination, { replace: true });
     }
   };
 
@@ -70,10 +91,19 @@ export const LoginPage: React.FC = () => {
 
       {/* Login Card */}
       <Card variant="default" className="p-6 sm:p-8 space-y-6">
-        {formError && (
+        {/* Authentication Error Banner */}
+        {authError && (
           <div className="p-3.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-300 text-xs flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>{formError}</span>
+            <span className="leading-relaxed">{authError}</span>
+          </div>
+        )}
+
+        {/* Database Profile Fetch Error Banner */}
+        {profileError && (
+          <div className="p-3.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-200 text-xs flex items-start gap-2.5">
+            <Database className="w-4 h-4 shrink-0 mt-0.5 text-amber-600" />
+            <span className="leading-relaxed">{profileError}</span>
           </div>
         )}
 
