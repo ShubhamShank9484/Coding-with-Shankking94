@@ -121,4 +121,6 @@ export interface LocalDraft {
   htmlContent: string;
   activeMode: EditorMode;
   lastSavedAt: string;
+  originalSourceSnapshot?: string;
+  preservedCss?: string;
 }

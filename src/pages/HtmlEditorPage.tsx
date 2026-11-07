@@ -6,23 +6,51 @@ import { EditorHeader } from '@/components/editor/EditorHeader';
 import { HtmlCodeEditor } from '@/components/editor/HtmlCodeEditor';
 import { ComposeEditor } from '@/components/editor/ComposeEditor';
 import { EditorPreview } from '@/components/editor/EditorPreview';
+import {
+  decomposeHtml,
+  reconstructHtml,
+  formatHtmlBlocks,
+  DecomposedDocument,
+} from '@/utils/htmlDocumentParser';
 import { detectUnsupportedMarkup, generateExportHtml } from '@/utils/sanitizeHtml';
 import { AlertTriangle, X, CheckCircle } from 'lucide-react';
 
-const DEFAULT_SAMPLE_HTML = `<h2>Problem Statement</h2>
-<p>Given an array of integers sorted in <strong>descending order</strong>, write an efficient algorithm to find the index of a target value. If the target does not exist, return <code>-1</code>.</p>
+const DEFAULT_SAMPLE_HTML = `<style>
+.highlight {
+  color: #7c9cff;
+  font-weight: bold;
+}
+
+.highlight-green {
+  color: #8bd49c;
+  font-weight: bold;
+}
+
+.highlight-pink {
+  color: #ff6b9d;
+  font-weight: bold;
+}
+
+.highlight-yellow {
+  color: #e6c86e;
+  font-weight: bold;
+}
+</style>
+
+<h2>Problem Statement</h2>
+<p>Given an array of integers sorted in <span class="highlight">descending order</span>, write an efficient algorithm to find the index of a target value. If the target does not exist, return <code>-1</code>.</p>
 
 <h3>Example</h3>
-<pre><code>Input: nums = [90, 75, 60, 45, 30, 15], target = 45
+<pre><code class="language-java">Input: nums = [90, 75, 60, 45, 30, 15], target = 45
 Output: 3
 Explanation: Element 45 is located at index 3.</code></pre>
 
 <h3>Algorithm Approach</h3>
 <ul>
   <li>Calculate <code>mid = left + Math.floor((right - left) / 2)</code>.</li>
-  <li>If <code>nums[mid] === target</code>, return <code>mid</code>.</li>
-  <li>In a <strong>descending</strong> array, if <code>target &gt; nums[mid]</code>, search the <strong>left</strong> partition (<code>right = mid - 1</code>).</li>
-  <li>Otherwise, search the <strong>right</strong> partition (<code>left = mid + 1</code>).</li>
+  <li>If <code>nums[mid] === target</code>, return <span class="highlight-green">mid</span>.</li>
+  <li>In a <strong>descending</strong> array, if <code>target &gt; nums[mid]</code>, search the <span class="highlight-yellow">left</span> partition (<code>right = mid - 1</code>).</li>
+  <li>Otherwise, search the <span class="highlight-pink">right</span> partition (<code>left = mid + 1</code>).</li>
 </ul>
 
 <h3>Complexity Analysis</h3>
@@ -37,12 +65,12 @@ Explanation: Element 45 is located at index 3.</code></pre>
   <tbody>
     <tr>
       <td>Time Complexity</td>
-      <td><strong>O(log N)</strong></td>
+      <td><span class="highlight">O(log N)</span></td>
       <td>Search space halved at each step.</td>
     </tr>
     <tr>
       <td>Space Complexity</td>
-      <td><strong>O(1)</strong></td>
+      <td><span class="highlight-green">O(1)</span></td>
       <td>Iterative pointers use constant memory.</td>
     </tr>
   </tbody>
@@ -64,12 +92,31 @@ export const HtmlEditorPage: React.FC = () => {
   const [dismissWarning, setDismissWarning] = useState(false);
   const [isComposeModified, setIsComposeModified] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
-  const originalHtmlBeforeComposeRef = useRef<string>(htmlContent);
+
+  // Decomposed document structure separating shell & styles from editable body
+  const [decomposedDoc, setDecomposedDoc] = useState<DecomposedDocument>(() =>
+    decomposeHtml(DEFAULT_SAMPLE_HTML)
+  );
+  // Current editable body content passed to TipTap in Compose view
+  const [composeBodyContent, setComposeBodyContent] = useState<string>(() =>
+    decomposeHtml(DEFAULT_SAMPLE_HTML).bodyContent
+  );
+
+  // Snapshot of pristine original HTML before any edits, allowing byte-for-byte unmodified roundtrips
+  const originalSourceSnapshotRef = useRef<string>(DEFAULT_SAMPLE_HTML);
 
   // Restore draft callback
   const handleRestoreDraft = useCallback((draft: LocalDraft) => {
     if (draft.title) setTitle(draft.title);
-    if (draft.htmlContent) setHtmlContent(draft.htmlContent);
+    if (draft.htmlContent) {
+      setHtmlContent(draft.htmlContent);
+      const decomposed = decomposeHtml(draft.htmlContent);
+      setDecomposedDoc(decomposed);
+      setComposeBodyContent(decomposed.bodyContent);
+    }
+    if (draft.originalSourceSnapshot) {
+      originalSourceSnapshotRef.current = draft.originalSourceSnapshot;
+    }
     if (draft.activeMode) setMode(draft.activeMode);
   }, []);
 
@@ -79,24 +126,32 @@ export const HtmlEditorPage: React.FC = () => {
     title,
     htmlContent,
     activeMode: mode,
+    originalSourceSnapshot: originalSourceSnapshotRef.current,
+    preservedCss: decomposedDoc.extractedCss,
     onRestore: handleRestoreDraft,
   });
 
-  // Switch between HTML View and Compose View with markup preservation
+  // Switch between HTML View and Compose View with 100% markup and style preservation
   const handleModeChange = (newMode: EditorMode) => {
     if (newMode === mode) return;
 
     if (newMode === 'compose') {
-      // Record original source to preserve unmodified markup byte-for-byte
-      originalHtmlBeforeComposeRef.current = htmlContent;
+      // Decompose current raw HTML from CodeMirror into shell/styles and body content
+      const decomposed = decomposeHtml(htmlContent);
+      setDecomposedDoc(decomposed);
+      setComposeBodyContent(decomposed.bodyContent);
+
+      // Record snapshot to guarantee byte-for-byte restoration if user does not edit
+      originalSourceSnapshotRef.current = htmlContent;
+      setIsComposeModified(false);
+
       const warnings = detectUnsupportedMarkup(htmlContent);
       setUnsupportedWarnings(warnings);
       setDismissWarning(false);
-      setIsComposeModified(false);
     } else if (newMode === 'html') {
       // If user did not modify content in Compose View, restore original source without reformatting
-      if (!isComposeModified && originalHtmlBeforeComposeRef.current) {
-        setHtmlContent(originalHtmlBeforeComposeRef.current);
+      if (!isComposeModified && originalSourceSnapshotRef.current) {
+        setHtmlContent(originalSourceSnapshotRef.current);
       }
     }
 
@@ -106,35 +161,71 @@ export const HtmlEditorPage: React.FC = () => {
   // Content change in HTML View (CodeMirror)
   const handleHtmlSourceChange = (newHtml: string) => {
     setHtmlContent(newHtml);
+    const decomposed = decomposeHtml(newHtml);
+    setDecomposedDoc(decomposed);
+    setComposeBodyContent(decomposed.bodyContent);
     setIsComposeModified(false);
   };
 
-  // Content change in Compose View (TipTap)
-  const handleComposeChange = (newHtml: string) => {
+  // Content change in Compose View (TipTap visual editor)
+  const handleComposeChange = (newBodyHtml: string) => {
     setIsComposeModified(true);
-    setHtmlContent(newHtml);
+    setComposeBodyContent(newBodyHtml);
+
+    // Reconstruct full HTML document embedding preserved shell, styles, and updated body
+    const reconstructed = reconstructHtml(decomposedDoc, newBodyHtml);
+    const formatted = formatHtmlBlocks(reconstructed);
+    setHtmlContent(formatted);
   };
 
   // Import HTML file or pasted code
   const handleImportHtml = (importedHtml: string, extractedTitle?: string) => {
     setHtmlContent(importedHtml);
+    originalSourceSnapshotRef.current = importedHtml;
+
+    const decomposed = decomposeHtml(importedHtml);
+    setDecomposedDoc(decomposed);
+    setComposeBodyContent(decomposed.bodyContent);
+    setIsComposeModified(false);
+
     if (extractedTitle) {
       setTitle(extractedTitle);
     }
+
     const warnings = detectUnsupportedMarkup(importedHtml);
     setUnsupportedWarnings(warnings);
     setDismissWarning(false);
-    setIsComposeModified(false);
 
     setStatusFeedback('HTML content successfully imported!');
+    setTimeout(() => setStatusFeedback(null), 3500);
+  };
+
+  // Restore original unmodified HTML source
+  const handleRestoreOriginal = () => {
+    const original = originalSourceSnapshotRef.current || DEFAULT_SAMPLE_HTML;
+    setHtmlContent(original);
+    const decomposed = decomposeHtml(original);
+    setDecomposedDoc(decomposed);
+    setComposeBodyContent(decomposed.bodyContent);
+    setIsComposeModified(false);
+
+    setStatusFeedback('Original HTML source restored!');
     setTimeout(() => setStatusFeedback(null), 3500);
   };
 
   // Export current article as clean .html file
   const handleExportHtml = () => {
     try {
-      const fullHtmlDoc = generateExportHtml(title, htmlContent);
-      const blob = new Blob([fullHtmlDoc], { type: 'text/html;charset=utf-8' });
+      let exportDoc: string;
+      if (decomposedDoc.isFullHtmlDoc) {
+        // Already a complete standalone HTML document
+        exportDoc = htmlContent;
+      } else {
+        // Fragment: wrap with clean template preserving styles
+        exportDoc = generateExportHtml(title, htmlContent, decomposedDoc.extractedCss);
+      }
+
+      const blob = new Blob([exportDoc], { type: 'text/html;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       const filename = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') || 'article'}.html`;
@@ -159,6 +250,10 @@ export const HtmlEditorPage: React.FC = () => {
     clearDraft();
     setTitle('');
     setHtmlContent('<p></p>');
+    setComposeBodyContent('<p></p>');
+    setDecomposedDoc(decomposeHtml('<p></p>'));
+    originalSourceSnapshotRef.current = '<p></p>';
+    setIsComposeModified(false);
     setStatusFeedback('Local working draft cleared.');
     setTimeout(() => setStatusFeedback(null), 3000);
   };
@@ -185,6 +280,8 @@ export const HtmlEditorPage: React.FC = () => {
         onImportHtml={handleImportHtml}
         onExportHtml={handleExportHtml}
         onClearDraft={handleClearDraft}
+        onRestoreOriginal={handleRestoreOriginal}
+        canRestoreOriginal={isComposeModified || htmlContent !== originalSourceSnapshotRef.current}
         saveStatus={saveStatus}
         lastSavedTime={lastSavedTime}
       />
@@ -223,14 +320,22 @@ export const HtmlEditorPage: React.FC = () => {
           {mode === 'html' ? (
             <HtmlCodeEditor value={htmlContent} onChange={handleHtmlSourceChange} />
           ) : (
-            <ComposeEditor content={htmlContent} onChange={handleComposeChange} />
+            <ComposeEditor
+              content={composeBodyContent}
+              extractedCss={decomposedDoc.extractedCss}
+              onChange={handleComposeChange}
+            />
           )}
         </div>
 
         {/* Live Split Preview (Side-by-Side on Desktop) */}
         {splitView && (
           <div className="hidden lg:flex flex-col min-h-[550px]">
-            <EditorPreview title={title} htmlContent={htmlContent} />
+            <EditorPreview
+              title={title}
+              htmlContent={htmlContent}
+              extractedCss={decomposedDoc.extractedCss}
+            />
           </div>
         )}
       </div>
@@ -242,6 +347,7 @@ export const HtmlEditorPage: React.FC = () => {
             <EditorPreview
               title={title}
               htmlContent={htmlContent}
+              extractedCss={decomposedDoc.extractedCss}
               isModal
               onClose={() => setIsFullPreviewOpen(false)}
             />

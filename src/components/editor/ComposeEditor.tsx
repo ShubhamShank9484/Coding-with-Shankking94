@@ -7,15 +7,24 @@ import { Image } from '@tiptap/extension-image';
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import { TextAlign } from '@tiptap/extension-text-align';
 import { EditorToolbar } from './EditorToolbar';
+import { CustomSpan } from './extensions/CustomSpan';
+import { PreservedAttributes } from './extensions/PreservedAttributes';
+import { DEFAULT_BLOGGER_CSS } from './extensions/HighlightMarks';
 import { Sparkles, Edit3 } from 'lucide-react';
 
 interface ComposeEditorProps {
   content: string;
+  extractedCss?: string;
   onChange: (html: string) => void;
   readOnly?: boolean;
 }
 
-export const ComposeEditor: React.FC<ComposeEditorProps> = ({ content, onChange, readOnly = false }) => {
+export const ComposeEditor: React.FC<ComposeEditorProps> = ({
+  content,
+  extractedCss,
+  onChange,
+  readOnly = false,
+}) => {
   const isInternalUpdateRef = useRef(false);
 
   const editor = useEditor({
@@ -32,6 +41,8 @@ export const ComposeEditor: React.FC<ComposeEditorProps> = ({ content, onChange,
         },
       }),
       Underline,
+      CustomSpan,
+      PreservedAttributes,
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
@@ -80,7 +91,7 @@ export const ComposeEditor: React.FC<ComposeEditorProps> = ({ content, onChange,
     editorProps: {
       attributes: {
         class:
-          'focus:outline-none min-h-[500px] px-6 py-5 prose dark:prose-invert max-w-none prose-headings:font-bold prose-h1:text-2xl prose-h2:text-xl prose-h3:text-lg prose-p:my-2 prose-pre:my-3 prose-blockquote:border-l-4 prose-blockquote:border-brand prose-blockquote:pl-4 prose-blockquote:italic text-slate-900 dark:text-slate-100 text-sm leading-relaxed',
+          'focus:outline-none min-h-[500px] px-6 py-5 prose dark:prose-invert max-w-none prose-headings:font-bold prose-h1:text-2xl prose-h2:text-xl prose-h3:text-lg prose-p:my-2 prose-pre:my-3 prose-blockquote:border-l-4 prose-blockquote:border-brand prose-blockquote:pl-4 prose-blockquote:italic text-slate-900 dark:text-slate-100 text-sm leading-relaxed tiptap-content-container',
       },
     },
   });
@@ -96,7 +107,13 @@ export const ComposeEditor: React.FC<ComposeEditorProps> = ({ content, onChange,
   }, [content, editor]);
 
   return (
-    <div className="flex flex-col h-full border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-sm transition-colors">
+    <div className="flex flex-col h-full border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-sm transition-colors relative">
+      {/* Scoped CSS Injector for Blogger highlights and custom CSS classes */}
+      <style>{`
+        ${DEFAULT_BLOGGER_CSS}
+        ${extractedCss || ''}
+      `}</style>
+
       {/* Compose View Indicator Bar */}
       <div className="flex items-center justify-between px-3.5 py-1.5 bg-slate-100/70 dark:bg-slate-950/90 border-b border-slate-200 dark:border-slate-800 text-[11px] text-slate-500">
         <div className="flex items-center gap-1.5 text-brand font-semibold">

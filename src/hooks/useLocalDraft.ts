@@ -6,6 +6,8 @@ interface UseLocalDraftProps {
   title: string;
   htmlContent: string;
   activeMode: EditorMode;
+  originalSourceSnapshot?: string;
+  preservedCss?: string;
   onRestore?: (draft: LocalDraft) => void;
 }
 
@@ -16,6 +18,8 @@ export const useLocalDraft = ({
   title,
   htmlContent,
   activeMode,
+  originalSourceSnapshot,
+  preservedCss,
   onRestore,
 }: UseLocalDraftProps) => {
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
@@ -79,6 +83,8 @@ export const useLocalDraft = ({
           htmlContent,
           activeMode,
           lastSavedAt: now,
+          originalSourceSnapshot,
+          preservedCss,
         };
         localStorage.setItem(storageKey, JSON.stringify(draft));
         const timeStr = new Date(now).toLocaleTimeString([], {

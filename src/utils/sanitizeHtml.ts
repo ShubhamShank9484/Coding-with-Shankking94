@@ -1,4 +1,22 @@
 import DOMPurify from 'dompurify';
+import { decomposeHtml } from './htmlDocumentParser';
+
+/**
+ * Gets the active DOMPurify sanitizer instance.
+ * Supports standard browser runtime as well as Node.js test environments.
+ */
+const getPurifyInstance = () => {
+  if (typeof (DOMPurify as any)?.sanitize === 'function') {
+    return DOMPurify;
+  }
+  if (typeof window !== 'undefined') {
+    if (typeof (DOMPurify as any) === 'function') {
+      return (DOMPurify as any)(window);
+    }
+    return DOMPurify;
+  }
+  return null;
+};
 
 /**
  * Sanitizes article HTML content for safe previewing and exporting.
@@ -8,109 +26,121 @@ import DOMPurify from 'dompurify';
 export const sanitizeArticleHtml = (dirtyHtml: string): string => {
   if (!dirtyHtml || typeof dirtyHtml !== 'string') return '';
 
-  return DOMPurify.sanitize(dirtyHtml, {
-    ALLOWED_TAGS: [
-      'h1',
-      'h2',
-      'h3',
-      'h4',
-      'h5',
-      'h6',
-      'p',
-      'span',
-      'div',
-      'strong',
-      'b',
-      'em',
-      'i',
-      'u',
-      's',
-      'strike',
-      'del',
-      'code',
-      'pre',
-      'blockquote',
-      'ul',
-      'ol',
-      'li',
-      'a',
-      'img',
-      'table',
-      'thead',
-      'tbody',
-      'tfoot',
-      'tr',
-      'th',
-      'td',
-      'hr',
-      'br',
-      'figure',
-      'figcaption',
-      'sub',
-      'sup',
-      'mark',
-      'kbd',
-      'details',
-      'summary',
-      'section',
-      'article',
-    ],
-    ALLOWED_ATTR: [
-      'class',
-      'style',
-      'id',
-      'href',
-      'target',
-      'rel',
-      'src',
-      'alt',
-      'title',
-      'width',
-      'height',
-      'align',
-      'colspan',
-      'rowspan',
-      'border',
-      'cellpadding',
-      'cellspacing',
-      'open',
-      'lang',
-    ],
-    FORBID_TAGS: [
-      'script',
-      'iframe',
-      'object',
-      'embed',
-      'form',
-      'input',
-      'button',
-      'textarea',
-      'select',
-      'link',
-      'meta',
-      'base',
-      'applet',
-      'canvas',
-      'audio',
-      'video',
-    ],
-    FORBID_ATTR: [
-      'onerror',
-      'onload',
-      'onclick',
-      'onmouseover',
-      'onfocus',
-      'onblur',
-      'onchange',
-      'onsubmit',
-      'onkeydown',
-      'onkeypress',
-      'onkeyup',
-      'javascript:',
-    ],
-    ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|mailto|tel|data:image\/):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
-    ADD_ATTR: ['target'],
-  });
+  const purifier = getPurifyInstance();
+
+  if (purifier && typeof purifier.sanitize === 'function') {
+    return purifier.sanitize(dirtyHtml, {
+      ALLOWED_TAGS: [
+        'h1',
+        'h2',
+        'h3',
+        'h4',
+        'h5',
+        'h6',
+        'p',
+        'span',
+        'div',
+        'strong',
+        'b',
+        'em',
+        'i',
+        'u',
+        's',
+        'strike',
+        'del',
+        'code',
+        'pre',
+        'blockquote',
+        'ul',
+        'ol',
+        'li',
+        'a',
+        'img',
+        'table',
+        'thead',
+        'tbody',
+        'tfoot',
+        'tr',
+        'th',
+        'td',
+        'hr',
+        'br',
+        'figure',
+        'figcaption',
+        'sub',
+        'sup',
+        'mark',
+        'kbd',
+        'details',
+        'summary',
+        'section',
+        'article',
+      ],
+      ALLOWED_ATTR: [
+        'class',
+        'style',
+        'id',
+        'href',
+        'target',
+        'rel',
+        'src',
+        'alt',
+        'title',
+        'width',
+        'height',
+        'align',
+        'colspan',
+        'rowspan',
+        'border',
+        'cellpadding',
+        'cellspacing',
+        'open',
+        'lang',
+      ],
+      FORBID_TAGS: [
+        'script',
+        'iframe',
+        'object',
+        'embed',
+        'form',
+        'input',
+        'button',
+        'textarea',
+        'select',
+        'link',
+        'meta',
+        'base',
+        'applet',
+        'canvas',
+        'audio',
+        'video',
+      ],
+      FORBID_ATTR: [
+        'onerror',
+        'onload',
+        'onclick',
+        'onmouseover',
+        'onfocus',
+        'onblur',
+        'onchange',
+        'onsubmit',
+        'onkeydown',
+        'onkeypress',
+        'onkeyup',
+        'javascript:',
+      ],
+      ALLOWED_URI_REGEXP: /^(?:(?:(?:f|ht)tps?|mailto|tel|data:image\/):|[^a-z]|[a-z+.\-]+(?:[^a-z+.\-:]|$))/i,
+      ADD_ATTR: ['target'],
+    });
+  }
+
+  // Fallback for headless environments without window DOM
+  return dirtyHtml
+    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
+    .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')
+    .replace(/on\w+\s*=\s*(["'])[\s\S]*?\1/gi, '')
+    .replace(/on\w+\s*=\s*[^ >]+/gi, '')
+    .replace(/javascript:[^"']*/gi, '');
 };
 
 /**
@@ -151,11 +181,14 @@ export const detectUnsupportedMarkup = (html: string): string[] => {
 };
 
 /**
- * Wraps body HTML in a complete, self-contained HTML document for export or download.
+ * Wraps body HTML in a complete, self-contained HTML document for export or download,
+ * preserving embedded <style> blocks and Blogger highlight rules.
  */
-export const generateExportHtml = (title: string, bodyContent: string): string => {
+export const generateExportHtml = (title: string, bodyContent: string, customCss?: string): string => {
   const cleanTitle = title.trim() || 'Untitled Article';
-  const sanitizedContent = sanitizeArticleHtml(bodyContent);
+  const decomposed = decomposeHtml(bodyContent);
+  const sanitizedContent = sanitizeArticleHtml(decomposed.bodyContent || bodyContent);
+  const combinedCss = [customCss, decomposed.extractedCss].filter(Boolean).join('\n\n');
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -256,6 +289,25 @@ export const generateExportHtml = (title: string, bodyContent: string): string =
       color: #64748B;
       text-align: center;
     }
+
+    /* Preserved Blogger & Custom Highlight Rules */
+    .highlight {
+      color: #7c9cff !important;
+      font-weight: bold;
+    }
+    .highlight-green {
+      color: #8bd49c !important;
+      font-weight: bold;
+    }
+    .highlight-pink {
+      color: #ff6b9d !important;
+      font-weight: bold;
+    }
+    .highlight-yellow {
+      color: #e6c86e !important;
+      font-weight: bold;
+    }
+    ${combinedCss}
   </style>
 </head>
 <body>

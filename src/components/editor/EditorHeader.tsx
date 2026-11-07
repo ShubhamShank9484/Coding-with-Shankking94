@@ -15,6 +15,7 @@ import {
   Info,
   ClipboardPaste,
   X,
+  RotateCcw,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { EditorMode } from '@/types';
@@ -31,6 +32,8 @@ interface EditorHeaderProps {
   onImportHtml: (html: string, title?: string) => void;
   onExportHtml: () => void;
   onClearDraft: () => void;
+  onRestoreOriginal?: () => void;
+  canRestoreOriginal?: boolean;
   saveStatus: SaveStatus;
   lastSavedTime: string | null;
 }
@@ -46,6 +49,8 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
   onImportHtml,
   onExportHtml,
   onClearDraft,
+  onRestoreOriginal,
+  canRestoreOriginal = false,
   saveStatus,
   lastSavedTime,
 }) => {
@@ -53,6 +58,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
   const [isPasteModalOpen, setIsPasteModalOpen] = useState(false);
   const [pasteHtmlValue, setPasteHtmlValue] = useState('');
   const [isClearModalOpen, setIsClearModalOpen] = useState(false);
+  const [isRestoreModalOpen, setIsRestoreModalOpen] = useState(false);
 
   // File upload handler
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -211,6 +217,19 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
             Export HTML
           </Button>
 
+          {/* Restore Original Snapshot Button */}
+          {canRestoreOriginal && onRestoreOriginal && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsRestoreModalOpen(true)}
+              leftIcon={<RotateCcw className="w-3.5 h-3.5 text-amber-500" />}
+              title="Restore original unmodified HTML source"
+            >
+              Restore Original
+            </Button>
+          )}
+
           {/* Clear Draft */}
           <button
             type="button"
@@ -314,6 +333,36 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
                 }}
               >
                 Clear Everything
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Restore Original Confirmation Modal */}
+      {isRestoreModalOpen && onRestoreOriginal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="w-full max-w-sm rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-2xl space-y-4">
+            <div className="flex items-center gap-2.5 text-amber-600 font-bold text-sm">
+              <RotateCcw className="w-5 h-5" />
+              <span>Restore Original HTML Source?</span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+              This will discard any visual changes made during Compose mode and restore the exact original HTML source, including all &lt;style&gt; blocks, custom CSS classes, and original document structure.
+            </p>
+            <div className="flex justify-end gap-2 pt-2">
+              <Button variant="outline" size="sm" onClick={() => setIsRestoreModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  onRestoreOriginal();
+                  setIsRestoreModalOpen(false);
+                }}
+              >
+                Restore Original
               </Button>
             </div>
           </div>

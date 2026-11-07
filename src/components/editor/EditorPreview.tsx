@@ -1,12 +1,15 @@
 import React, { useState } from 'react';
 import { Monitor, Tablet, Smartphone, ShieldCheck, X, Eye } from 'lucide-react';
 import { sanitizeArticleHtml } from '@/utils/sanitizeHtml';
+import { decomposeHtml } from '@/utils/htmlDocumentParser';
+import { DEFAULT_BLOGGER_CSS } from './extensions/HighlightMarks';
 import { useTheme } from '@/hooks/useTheme';
 import { PreviewDevice } from '@/types';
 
 interface EditorPreviewProps {
   title: string;
   htmlContent: string;
+  extractedCss?: string;
   isModal?: boolean;
   onClose?: () => void;
 }
@@ -14,13 +17,21 @@ interface EditorPreviewProps {
 export const EditorPreview: React.FC<EditorPreviewProps> = ({
   title,
   htmlContent,
+  extractedCss,
   isModal = false,
   onClose,
 }) => {
   const [device, setDevice] = useState<PreviewDevice>('desktop');
   const { theme } = useTheme();
 
-  const sanitizedHtml = sanitizeArticleHtml(htmlContent);
+  // Decompose HTML so top style blocks and document shells are separated from body content
+  const decomposed = decomposeHtml(htmlContent);
+  const sanitizedHtml = sanitizeArticleHtml(decomposed.bodyContent || htmlContent);
+
+  // Combine custom styles from Blogger presets, page-level CSS, and embedded <style> blocks
+  const combinedCustomStyles = [DEFAULT_BLOGGER_CSS, extractedCss, decomposed.extractedCss]
+    .filter(Boolean)
+    .join('\n\n');
 
   // Generate complete sandboxed document content with theme-matched CSS
   const previewDoc = `
@@ -146,6 +157,9 @@ export const EditorPreview: React.FC<EditorPreviewProps> = ({
         }
         ul, ol { padding-left: 1.5rem; margin: 1rem 0; }
         li { margin-bottom: 0.4rem; }
+
+        /* Preserved Blogger & Custom Extracted Styles */
+        ${combinedCustomStyles}
       </style>
     </head>
     <body>

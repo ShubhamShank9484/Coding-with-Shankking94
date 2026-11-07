@@ -5,6 +5,7 @@ import {
   Italic,
   Underline as UnderlineIcon,
   Strikethrough,
+  Highlighter,
   AlignLeft,
   AlignCenter,
   AlignRight,
@@ -25,7 +26,13 @@ import {
   Trash2,
   ChevronDown,
   X,
+  Palette,
 } from 'lucide-react';
+import {
+  BLOGGER_HIGHLIGHT_PRESETS,
+  applyBloggerHighlight,
+  getActiveBloggerHighlight,
+} from './extensions/HighlightMarks';
 
 interface EditorToolbarProps {
   editor: Editor | null;
@@ -38,6 +45,7 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor }) => {
   const [imageUrl, setImageUrl] = useState('');
   const [imageAlt, setImageAlt] = useState('');
   const [isTableDropdownOpen, setIsTableDropdownOpen] = useState(false);
+  const [isHighlightDropdownOpen, setIsHighlightDropdownOpen] = useState(false);
 
   if (!editor) return null;
 
@@ -177,6 +185,77 @@ export const EditorToolbar: React.FC<EditorToolbarProps> = ({ editor }) => {
       >
         <Strikethrough className="w-4 h-4" />
       </button>
+
+      {/* Blogger Highlight Color Dropdown */}
+      <div className="relative inline-block">
+        <button
+          type="button"
+          onClick={() => setIsHighlightDropdownOpen(!isHighlightDropdownOpen)}
+          title="Blogger Color Highlight (.highlight, .highlight-green, etc.)"
+          className={btnClass(editor.isActive('customSpan'))}
+        >
+          <div className="flex items-center gap-0.5">
+            <Highlighter className="w-4 h-4 text-amber-500" />
+            <ChevronDown className="w-3 h-3 text-slate-400" />
+          </div>
+        </button>
+
+        {isHighlightDropdownOpen && (
+          <div className="absolute left-0 mt-1.5 w-52 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xl p-2 z-30 text-xs space-y-1">
+            <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 flex items-center justify-between">
+              <span>Blogger Highlights</span>
+              <Palette className="w-3 h-3 text-slate-400" />
+            </div>
+
+            {BLOGGER_HIGHLIGHT_PRESETS.map((preset) => {
+              const activeClass = getActiveBloggerHighlight(editor);
+              const isActive = activeClass === preset.className;
+
+              return (
+                <button
+                  key={preset.className}
+                  type="button"
+                  onClick={() => {
+                    applyBloggerHighlight(editor, preset.className);
+                    setIsHighlightDropdownOpen(false);
+                  }}
+                  className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg transition-colors ${
+                    isActive
+                      ? 'bg-slate-100 dark:bg-slate-800 font-bold text-slate-900 dark:text-white'
+                      : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="w-3.5 h-3.5 rounded-full border border-slate-300 dark:border-slate-700 shrink-0"
+                      style={{ backgroundColor: preset.color }}
+                    />
+                    <span style={{ color: preset.color, fontWeight: 'bold' }}>{preset.name}</span>
+                  </div>
+                  <span className="text-[10px] font-mono text-slate-400">.{preset.className}</span>
+                </button>
+              );
+            })}
+
+            {editor.isActive('customSpan') && (
+              <>
+                <div className="border-t border-slate-100 dark:border-slate-800 my-1" />
+                <button
+                  type="button"
+                  onClick={() => {
+                    editor.chain().focus().unsetCustomSpan().run();
+                    setIsHighlightDropdownOpen(false);
+                  }}
+                  className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 text-left font-medium"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  <span>Remove Highlight</span>
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
 
       <div className="h-4 w-px bg-slate-300 dark:bg-slate-700 mx-1" />
 
