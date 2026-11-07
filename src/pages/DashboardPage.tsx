@@ -8,21 +8,73 @@ import { Heading } from '@/components/common/Heading';
 import { useAuth } from '@/hooks/useAuth';
 
 export const DashboardPage: React.FC = () => {
-  const { user, profile, role } = useAuth();
+  const { user, profile, role, profileLoading, profileError, refreshProfile, isAdmin } = useAuth();
 
-  const displayName = profile?.fullName || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'Student';
+  const displayName = profile?.fullName || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 py-6">
+      {/* Database Profile Fetch Error Notice */}
+      {profileError && (
+        <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="font-bold flex items-center gap-1.5 uppercase tracking-wider text-[11px]">
+              <Clock className="w-4 h-4 text-red-600" />
+              Failed to load profile directly from PostgreSQL database
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => refreshProfile()}
+            >
+              Retry
+            </Button>
+          </div>
+          <p className="leading-relaxed">{profileError}</p>
+          <p className="text-[11px] text-slate-500 font-mono">
+            Auth User UUID: {user?.id}
+          </p>
+        </div>
+      )}
+
+      {/* Admin Notice on Student Dashboard */}
+      {isAdmin && (
+        <div className="p-4 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-brand/40 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 text-brand font-semibold">
+            <ShieldCheck className="w-5 h-5 text-brand shrink-0" />
+            <span>You are logged in with verified <strong>Administrator</strong> privileges.</span>
+          </div>
+          <Link to="/admin">
+            <Button size="sm" variant="primary" rightIcon={<ArrowRight className="w-3.5 h-3.5" />}>
+              Open Admin Dashboard
+            </Button>
+          </Link>
+        </div>
+      )}
+
       {/* Welcome Banner */}
       <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-brand/10 via-brand/5 to-transparent border border-brand/20 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Badge variant="brand" size="md">Student Dashboard</Badge>
-            <Badge variant="outline" size="sm">Role: {role.toUpperCase()}</Badge>
+            <Badge variant="brand" size="md">
+              {isAdmin ? 'Administrator Portal' : 'Student Dashboard'}
+            </Badge>
+            {profileLoading ? (
+              <Badge variant="outline" size="sm" className="animate-pulse">
+                Role: Verifying...
+              </Badge>
+            ) : profileError ? (
+              <Badge variant="warning" size="sm">
+                Role: Error
+              </Badge>
+            ) : (
+              <Badge variant={isAdmin ? 'brand' : 'outline'} size="sm">
+                Role: {role.toUpperCase()}
+              </Badge>
+            )}
           </div>
           <span className="text-xs text-slate-500 font-mono">
-            ID: {user?.id.slice(0, 8)}...
+            UUID: {user?.id.slice(0, 8)}...
           </span>
         </div>
 

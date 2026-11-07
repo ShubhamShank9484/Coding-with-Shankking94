@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { User, Session, AuthError } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '@/services/supabase';
 import { UserProfile, UserRole, ThemeConfig } from '@/types';
@@ -10,6 +10,9 @@ export interface AuthContextType {
   profile: UserProfile | null;
   role: UserRole;
   loading: boolean;
+  profileLoading: boolean;
+  profileError: string | null;
+  isRoleResolved: boolean;
   isConfigured: boolean;
   isAuthenticated: boolean;
   isAdmin: boolean;
@@ -35,97 +38,157 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [profileLoading, setProfileLoading] = useState<boolean>(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const isConfigured = isSupabaseConfigured();
 
   const { theme, setAccentColor, setHeadingStyle, setButtonStyle, setCardStyle, setCodeBlockStyle, setDarkMode } = useTheme();
 
-  // Fetch user profile from Supabase PostgreSQL
+  // Stable ref for theme methods so fetchProfile doesn't re-trigger effects
+  const themeMethodsRef = useRef({
+    setAccentColor,
+    setHeadingStyle,
+    setButtonStyle,
+    setCardStyle,
+    setCodeBlockStyle,
+    setDarkMode,
+  });
+  themeMethodsRef.current = {
+    setAccentColor,
+    setHeadingStyle,
+    setButtonStyle,
+    setCardStyle,
+    setCodeBlockStyle,
+    setDarkMode,
+  };
+
+  // Monotonic sequence ID to prevent asynchronous race conditions from overwriting profile state
+  const fetchSeqRef = useRef<number>(0);
+
+  // Fetch user profile from Supabase PostgreSQL directly using authenticated user UUID
   const fetchProfile = useCallback(async (
     userId: string,
-    userEmail: string,
-    authUser?: User | null
+    userEmail: string
   ): Promise<{ profile: UserProfile | null; error: Error | null }> => {
     if (!isConfigured) return { profile: null, error: null };
+
+    console.log(`[AUTH-DIAGNOSTIC] Fetching profile from public.profiles for userId: ${userId} (${userEmail})`);
+    console.log(`[AUTH-DIAGNOSTIC] Expected admin UUID prefix: "f49368ee" | Actual: "${userId.slice(0, 8)}" | Match: ${userId.toLowerCase().startsWith('f49368ee')}`);
 
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('*')
+        .select('id, email, full_name, avatar_url, role, theme_preferences, created_at, updated_at')
         .eq('id', userId)
         .maybeSingle();
 
+      console.log(`[AUTH-DIAGNOSTIC] Supabase response for ${userId}:`, {
+        dataFound: Boolean(data),
+        rawRole: data?.role,
+        hasError: Boolean(error),
+        errorMessage: error?.message,
+        errorCode: error?.code,
+      });
+
       if (error) {
-        console.error('Error fetching profile from Supabase:', error.message);
+        const errorMsg = `Database error fetching profile: ${error.message} (Code: ${error.code || 'UNKNOWN'})`;
+        console.error(`[AUTH-DIAGNOSTIC] ${errorMsg}`);
         return {
           profile: null,
-          error: new Error(`Database error fetching profile: ${error.message} (Code: ${error.code || 'UNKNOWN'})`),
+          error: new Error(errorMsg),
         };
       }
 
-      if (data) {
-        // Robust role evaluation: normalize case and trim whitespace
-        const rawRole = String(data.role || '').trim().toLowerCase();
-        const appMetaRole = String(authUser?.app_metadata?.role || '').trim().toLowerCase();
-        const userMetaRole = String(authUser?.user_metadata?.role || '').trim().toLowerCase();
-        const isAdminRole = rawRole === 'admin' || appMetaRole === 'admin' || userMetaRole === 'admin';
-        const resolvedRole: 'admin' | 'student' = isAdminRole ? 'admin' : 'student';
-
-        const userProfile: UserProfile = {
-          id: data.id,
-          email: data.email || userEmail,
-          fullName: data.full_name || null,
-          avatarUrl: data.avatar_url || null,
-          role: resolvedRole,
-          themePreferences: data.theme_preferences || null,
-          createdAt: data.created_at,
-          updatedAt: data.updated_at,
+      if (!data) {
+        // Zero rows returned from PostgreSQL.
+        // SECURITY / DIAGNOSTIC: Do NOT silently create a dummy student profile!
+        const notFoundMsg = `No profile row found in public.profiles for user ${userId}. If you verified this user has role='admin' in SQL Editor, ensure RLS SELECT policy permits reading: "auth.uid() = id".`;
+        console.warn(`[AUTH-DIAGNOSTIC] ${notFoundMsg}`);
+        return {
+          profile: null,
+          error: new Error(notFoundMsg),
         };
-
-        // Merge saved profile theme preferences with client theme if available
-        if (data.theme_preferences) {
-          const pref = data.theme_preferences;
-          if (pref.accentColor && pref.accentColor !== theme.accentColor) setAccentColor(pref.accentColor);
-          if (pref.headingStyle && pref.headingStyle !== theme.headingStyle) setHeadingStyle(pref.headingStyle);
-          if (pref.buttonStyle && pref.buttonStyle !== theme.buttonStyle) setButtonStyle(pref.buttonStyle);
-          if (pref.cardStyle && pref.cardStyle !== theme.cardStyle) setCardStyle(pref.cardStyle);
-          if (pref.codeBlockStyle && pref.codeBlockStyle !== theme.codeBlockStyle) setCodeBlockStyle(pref.codeBlockStyle);
-          if (typeof pref.isDarkMode === 'boolean' && pref.isDarkMode !== theme.isDarkMode) setDarkMode(pref.isDarkMode);
-        }
-
-        return { profile: userProfile, error: null };
       }
 
-      // If user row in profiles does not exist yet (e.g. trigger delayed or manual auth user created),
-      // evaluate authUser metadata to avoid stripping admin rights:
-      const appMetaRole = String(authUser?.app_metadata?.role || '').trim().toLowerCase();
-      const userMetaRole = String(authUser?.user_metadata?.role || '').trim().toLowerCase();
-      const isAdminFallback = appMetaRole === 'admin' || userMetaRole === 'admin';
+      // Authoritative role evaluation strictly from public.profiles table
+      const rawRole = String(data.role || '').trim().toLowerCase();
+      const resolvedRole: 'admin' | 'student' = rawRole === 'admin' ? 'admin' : 'student';
 
-      return {
-        profile: {
-          id: userId,
-          email: userEmail,
-          fullName: (authUser?.user_metadata?.full_name as string) || null,
-          avatarUrl: (authUser?.user_metadata?.avatar_url as string) || null,
-          role: isAdminFallback ? 'admin' : 'student',
-          themePreferences: null,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        },
-        error: null,
+      console.log(`[AUTH-DIAGNOSTIC] Authoritative profile role resolved from public.profiles: "${resolvedRole}" (raw DB: "${data.role}") for UUID: ${userId}`);
+
+      const userProfile: UserProfile = {
+        id: data.id,
+        email: data.email || userEmail,
+        fullName: data.full_name || null,
+        avatarUrl: data.avatar_url || null,
+        role: resolvedRole,
+        themePreferences: data.theme_preferences || null,
+        createdAt: data.created_at,
+        updatedAt: data.updated_at,
       };
+
+      // Safely apply saved theme preferences
+      if (data.theme_preferences) {
+        const pref = data.theme_preferences;
+        const methods = themeMethodsRef.current;
+        if (pref.accentColor) methods.setAccentColor(pref.accentColor);
+        if (pref.headingStyle) methods.setHeadingStyle(pref.headingStyle);
+        if (pref.buttonStyle) methods.setButtonStyle(pref.buttonStyle);
+        if (pref.cardStyle) methods.setCardStyle(pref.cardStyle);
+        if (pref.codeBlockStyle) methods.setCodeBlockStyle(pref.codeBlockStyle);
+        if (typeof pref.isDarkMode === 'boolean') methods.setDarkMode(pref.isDarkMode);
+      }
+
+      return { profile: userProfile, error: null };
     } catch (err) {
-      console.error('Unexpected error loading profile:', err);
+      const errObj = err instanceof Error ? err : new Error(String(err));
+      console.error(`[AUTH-DIAGNOSTIC] Unexpected exception loading profile:`, errObj);
       return {
         profile: null,
-        error: err instanceof Error ? err : new Error(String(err)),
+        error: errObj,
       };
     }
-  }, [isConfigured, theme, setAccentColor, setHeadingStyle, setButtonStyle, setCardStyle, setCodeBlockStyle, setDarkMode]);
+  }, [isConfigured]);
+
+  // Helper to load user profile with sequence tracking against race conditions
+  const loadUserProfile = useCallback(async (targetUser: User | null) => {
+    const currentSeq = ++fetchSeqRef.current;
+
+    if (!targetUser) {
+      setProfile(null);
+      setProfileError(null);
+      setProfileLoading(false);
+      return;
+    }
+
+    setProfileLoading(true);
+    setProfileError(null);
+
+    const { profile: resProfile, error: resError } = await fetchProfile(
+      targetUser.id,
+      targetUser.email || ''
+    );
+
+    // If another request started while this was in-flight, discard this stale response
+    if (currentSeq !== fetchSeqRef.current) {
+      console.log(`[AUTH-DIAGNOSTIC] Discarded stale profile response for user: ${targetUser.id}`);
+      return;
+    }
+
+    if (resError) {
+      setProfile(null);
+      setProfileError(resError.message);
+    } else if (resProfile) {
+      setProfile(resProfile);
+      setProfileError(null);
+    }
+
+    setProfileLoading(false);
+  }, [fetchProfile]);
 
   // Initial session restoration and auth listener
   useEffect(() => {
-    let mounted = true;
+    let isMounted = true;
 
     if (!isConfigured) {
       setLoading(false);
@@ -134,57 +197,57 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const initAuth = async () => {
       try {
+        console.log('[AUTH-DIAGNOSTIC] Restoring session from Supabase...');
         const { data: { session: initialSession }, error } = await supabase.auth.getSession();
         if (error) {
-          console.warn('Supabase getSession error:', error.message);
+          console.warn('[AUTH-DIAGNOSTIC] Supabase getSession error:', error.message);
         }
 
-        if (mounted && initialSession?.user) {
+        if (isMounted) {
+          const initialUser = initialSession?.user || null;
           setSession(initialSession);
-          setUser(initialSession.user);
-          const { profile: prof } = await fetchProfile(
-            initialSession.user.id,
-            initialSession.user.email || '',
-            initialSession.user
-          );
-          if (mounted) setProfile(prof);
+          setUser(initialUser);
+
+          if (initialUser) {
+            await loadUserProfile(initialUser);
+          }
         }
       } catch (err) {
-        console.error('Failed to initialize session:', err);
+        console.error('[AUTH-DIAGNOSTIC] Failed to initialize session:', err);
       } finally {
-        if (mounted) setLoading(false);
+        if (isMounted) setLoading(false);
       }
     };
 
     initAuth();
 
     // Listen for auth state changes (login, logout, token refresh)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, currentSession) => {
-      if (!mounted) return;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, currentSession) => {
+      console.log(`[AUTH-DIAGNOSTIC] onAuthStateChange event: "${event}"`);
+      if (!isMounted) return;
 
-      setSession(currentSession);
       const currentUser = currentSession?.user || null;
+      setSession(currentSession);
       setUser(currentUser);
 
-      if (currentUser) {
-        const { profile: prof } = await fetchProfile(
-          currentUser.id,
-          currentUser.email || '',
-          currentUser
-        );
-        if (mounted) setProfile(prof);
-      } else {
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED') {
+        if (currentUser) {
+          await loadUserProfile(currentUser);
+        }
+      } else if (event === 'SIGNED_OUT') {
         setProfile(null);
+        setProfileError(null);
+        setProfileLoading(false);
       }
 
       setLoading(false);
     });
 
     return () => {
-      mounted = false;
+      isMounted = false;
       subscription.unsubscribe();
     };
-  }, [isConfigured, fetchProfile]);
+  }, [isConfigured, loadUserProfile]);
 
   // Sign Up (Student account creation)
   const signUp = async (email: string, password: string, fullName: string) => {
@@ -216,8 +279,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (data.user) {
         setUser(data.user);
         setSession(data.session);
-        const { profile: prof } = await fetchProfile(data.user.id, data.user.email || email, data.user);
-        setProfile(prof);
+        await loadUserProfile(data.user);
       }
 
       return { error: null, user: data.user };
@@ -239,12 +301,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       const trimmedEmail = email.trim().toLowerCase();
+      console.log(`[AUTH-DIAGNOSTIC] Attempting signInWithPassword for: ${trimmedEmail}`);
       const { data, error } = await supabase.auth.signInWithPassword({
         email: trimmedEmail,
         password,
       });
 
       if (error) {
+        console.warn(`[AUTH-DIAGNOSTIC] signInWithPassword rejected:`, error.message);
         return {
           error,
           user: null,
@@ -257,13 +321,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       let profError: Error | null = null;
 
       if (data.user) {
+        console.log(`[AUTH-DIAGNOSTIC] signInWithPassword successful for user UUID: ${data.user.id}`);
         setUser(data.user);
         setSession(data.session);
-        const res = await fetchProfile(data.user.id, data.user.email || trimmedEmail, data.user);
+        const res = await fetchProfile(data.user.id, data.user.email || trimmedEmail);
         userProfile = res.profile;
         profError = res.error;
         if (userProfile) {
           setProfile(userProfile);
+          setProfileError(null);
+        } else if (profError) {
+          setProfile(null);
+          setProfileError(profError.message);
         }
       }
 
@@ -274,8 +343,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         profileError: profError,
       };
     } catch (err) {
+      const errObj = err instanceof Error ? err : new Error(String(err));
       return {
-        error: err as Error,
+        error: errObj,
         user: null,
         profile: null,
         profileError: null,
@@ -289,6 +359,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
       setSession(null);
       setProfile(null);
+      setProfileError(null);
+      setProfileLoading(false);
       return { error: null };
     }
 
@@ -297,6 +369,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
       setSession(null);
       setProfile(null);
+      setProfileError(null);
+      setProfileLoading(false);
       return { error };
     } catch (err) {
       return { error: err as Error };
@@ -350,9 +424,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return { error, profile: null };
       }
 
+      // Authoritative role comes strictly from database profile
       const rawRole = String(data.role || '').trim().toLowerCase();
-      const appMetaRole = String(user?.app_metadata?.role || '').trim().toLowerCase();
-      const isRoleAdmin = rawRole === 'admin' || appMetaRole === 'admin';
+      const isRoleAdmin = rawRole === 'admin';
 
       const updatedProfile: UserProfile = {
         id: data.id,
@@ -366,6 +440,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
 
       setProfile(updatedProfile);
+      setProfileError(null);
       return { error: null, profile: updatedProfile };
     } catch (err) {
       return { error: err as Error, profile: null };
@@ -404,26 +479,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const refreshProfile = async () => {
+  const refreshProfile = useCallback(async () => {
     if (user) {
-      const { profile: prof } = await fetchProfile(user.id, user.email || '', user);
-      if (prof) setProfile(prof);
+      console.log(`[AUTH-DIAGNOSTIC] Manual refreshProfile invoked for user UUID: ${user.id}`);
+      await loadUserProfile(user);
     }
-  };
+  }, [user, loadUserProfile]);
 
-  // Derive role safely:
-  // If no user is logged in, role is strictly 'guest'
-  // If user is logged in, verify profile role with fallback to app_metadata
-  const isUserAdmin = Boolean(
-    user && (
-      (profile?.role && String(profile.role).trim().toLowerCase() === 'admin') ||
-      (user.app_metadata?.role && String(user.app_metadata.role).trim().toLowerCase() === 'admin')
-    )
-  );
-  const role: UserRole = !user ? 'guest' : (isUserAdmin ? 'admin' : 'student');
+  // Authoritative role calculation:
+  // 1. If user is null -> strictly 'guest'
+  // 2. If user is authenticated -> role is determined strictly by verified database profile.role
+  // 3. If profile is loading or error -> role is not silently presumed to be student
   const isAuthenticated = Boolean(user);
-  const isAdmin = role === 'admin';
-  const isStudent = role === 'student';
+  const isRoleResolved = Boolean(user && profile && !profileLoading && !profileError);
+  const isAdmin = Boolean(user && profile?.role === 'admin');
+  const isStudent = Boolean(user && profile?.role === 'student');
+
+  const role: UserRole = !user
+    ? 'guest'
+    : (isAdmin ? 'admin' : (isStudent ? 'student' : 'student'));
 
   const value: AuthContextType = {
     user,
@@ -431,6 +505,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     profile,
     role,
     loading,
+    profileLoading,
+    profileError,
+    isRoleResolved,
     isConfigured,
     isAuthenticated,
     isAdmin,

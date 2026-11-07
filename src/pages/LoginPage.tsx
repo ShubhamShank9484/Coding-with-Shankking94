@@ -54,7 +54,8 @@ export const LoginPage: React.FC = () => {
       // Smart destination routing:
       // If user is admin and arrived without a referral URL, route directly to /admin
       const explicitFrom = (location.state as { from?: { pathname: string } })?.from?.pathname;
-      const isAdmin = profile?.role === 'admin' || user.app_metadata?.role === 'admin';
+      // Strictly use verified database profile role
+      const isAdmin = profile?.role === 'admin';
       const targetDestination = explicitFrom || (isAdmin ? '/admin' : '/dashboard');
 
       navigate(targetDestination, { replace: true });

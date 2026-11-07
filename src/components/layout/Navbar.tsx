@@ -30,7 +30,7 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const { theme, toggleDarkMode } = useTheme();
-  const { user, profile, role, isAuthenticated, isAdmin, signOut } = useAuth();
+  const { user, profile, role, isAuthenticated, isAdmin, profileLoading, profileError, signOut } = useAuth();
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -127,7 +127,15 @@ export const Navbar: React.FC = () => {
             {/* Auth Buttons: Guest vs Student vs Admin */}
             {isAuthenticated ? (
               <div className="hidden sm:flex items-center gap-2">
-                {isAdmin ? (
+                {profileLoading ? (
+                  <Badge variant="outline" size="sm" className="animate-pulse">
+                    <span>Verifying...</span>
+                  </Badge>
+                ) : profileError ? (
+                  <Badge variant="warning" size="sm" title={profileError}>
+                    <span>Role Error</span>
+                  </Badge>
+                ) : isAdmin ? (
                   <Link to="/admin">
                     <Badge variant="brand" size="sm" className="hover:scale-105 transition-transform cursor-pointer">
                       <ShieldCheck className="w-3.5 h-3.5 mr-1" />
@@ -231,9 +239,19 @@ export const Navbar: React.FC = () => {
               <>
                 <div className="px-3 py-2 text-xs text-slate-600 dark:text-slate-400 flex items-center justify-between">
                   <span>Signed in as <strong>{displayName}</strong></span>
-                  <Badge variant={role === 'admin' ? 'brand' : 'neutral'} size="sm">
-                    {role.toUpperCase()}
-                  </Badge>
+                  {profileLoading ? (
+                    <Badge variant="outline" size="sm" className="animate-pulse">
+                      Verifying...
+                    </Badge>
+                  ) : profileError ? (
+                    <Badge variant="warning" size="sm" title={profileError}>
+                      Error
+                    </Badge>
+                  ) : (
+                    <Badge variant={role === 'admin' ? 'brand' : 'neutral'} size="sm">
+                      {role.toUpperCase()}
+                    </Badge>
+                  )}
                 </div>
                 {isAdmin && (
                   <Link
