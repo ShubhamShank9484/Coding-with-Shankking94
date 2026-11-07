@@ -4,6 +4,7 @@ import { ArrowRight, Coffee, FileCode2, Binary, Cpu, Globe, FolderGit2 } from 'l
 import { siteConfig } from '@/config/site';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
+import { Heading } from '@/components/common/Heading';
 
 const iconMap: Record<string, React.ElementType> = {
   Coffee,
@@ -20,9 +21,9 @@ export const CategoryGrid: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
         <div>
           <Badge variant="brand" size="md" className="mb-2">Learning Hub</Badge>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+          <Heading as="h2" className="text-2xl sm:text-3xl text-slate-900 dark:text-white">
             Curated Subjects & Knowledge Hubs
-          </h2>
+          </Heading>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1">
             Structured study tracks covering language fundamentals, problem-solving, and computer science.
           </p>

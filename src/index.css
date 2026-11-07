@@ -9,6 +9,7 @@
   --brand-light: #ffedd5;
   --brand-dark: #c2410c;
   --brand-ring: rgba(249, 115, 22, 0.35);
+  --brand-dark-surface: rgba(249, 115, 22, 0.15);
 
   /* Semantic UI Tokens */
   --bg-app: #f8fafc;
@@ -38,6 +39,37 @@
     color: var(--text-main);
   }
 
+  /* Global Heading Typography Variations */
+  html[data-heading-style="modern"] h1,
+  html[data-heading-style="modern"] h2,
+  html[data-heading-style="modern"] h3,
+  html[data-heading-style="modern"] h4,
+  .heading-modern {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  html[data-heading-style="minimal"] h1,
+  html[data-heading-style="minimal"] h2,
+  html[data-heading-style="minimal"] h3,
+  html[data-heading-style="minimal"] h4,
+  .heading-minimal {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 600;
+    letter-spacing: normal;
+  }
+
+  html[data-heading-style="editorial"] h1,
+  html[data-heading-style="editorial"] h2,
+  html[data-heading-style="editorial"] h3,
+  html[data-heading-style="editorial"] h4,
+  .heading-editorial {
+    font-family: Georgia, Cambria, 'Times New Roman', Times, serif;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+  }
+
   /* Custom scrollbar */
   ::-webkit-scrollbar {
     width: 8px;
@@ -63,16 +95,49 @@
 
 @layer utilities {
   .brand-gradient {
-    background: linear-gradient(135deg, var(--brand-primary) 0%, #ea580c 100%);
+    background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-hover) 100%);
   }
 
   .text-brand-gradient {
-    background: linear-gradient(135deg, var(--brand-primary) 0%, #ea580c 100%);
+    background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-hover) 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
   }
 
   .glow-brand {
     box-shadow: 0 0 25px -5px var(--brand-ring);
+  }
+
+  /* Accent Border and Text helpers */
+  .border-brand {
+    border-color: var(--brand-primary) !important;
+  }
+
+  .text-brand {
+    color: var(--brand-primary) !important;
+  }
+
+  .text-brand-hover:hover {
+    color: var(--brand-hover) !important;
+  }
+
+  .bg-brand {
+    background-color: var(--brand-primary) !important;
+  }
+
+  .bg-brand-hover:hover {
+    background-color: var(--brand-hover) !important;
+  }
+
+  .bg-brand-light {
+    background-color: var(--brand-light) !important;
+  }
+
+  .bg-brand-dark-surface {
+    background-color: var(--brand-dark-surface) !important;
+  }
+
+  .ring-brand {
+    --tw-ring-color: var(--brand-ring) !important;
   }
 }

@@ -2,26 +2,28 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Sparkles, BookOpen, CheckSquare, ShieldCheck, Terminal } from 'lucide-react';
 import { Button } from '@/components/common/Button';
+import { Badge } from '@/components/common/Badge';
+import { Heading } from '@/components/common/Heading';
 
 export const HeroSection: React.FC = () => {
   return (
     <section className="relative pt-6 pb-16 md:pt-12 md:pb-24 overflow-hidden">
       {/* Decorative Background Glows */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[300px] bg-orange-500/10 dark:bg-orange-500/15 rounded-full blur-3xl pointer-events-none -z-10" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[300px] bg-brand/10 dark:bg-brand/15 rounded-full blur-3xl pointer-events-none -z-10" />
 
       <div className="text-center max-w-4xl mx-auto space-y-6">
         {/* Eyebrow Badge */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-100 dark:bg-orange-950/60 border border-orange-200 dark:border-orange-800/60 text-orange-800 dark:text-orange-300 text-xs sm:text-sm font-semibold shadow-sm">
-          <Sparkles className="w-4 h-4 text-brand" />
+        <Badge variant="brand" size="md" className="shadow-sm">
+          <Sparkles className="w-3.5 h-3.5" />
           <span>Coding with Shankking94 • 100% Free AI Learning Platform</span>
-        </div>
+        </Badge>
 
         {/* Headline */}
-        <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-[1.15]">
+        <Heading as="h1" className="text-4xl sm:text-5xl md:text-6xl text-slate-900 dark:text-white leading-[1.15]">
           Learn to Code. <br className="hidden sm:inline" />
           <span className="text-brand">Generate Questions.</span> <br className="hidden sm:inline" />
           Practice & Excel.
-        </h1>
+        </Heading>
 
         {/* Subtitle */}
         <p className="text-base sm:text-lg md:text-xl text-slate-600 dark:text-slate-300 max-w-2xl mx-auto leading-relaxed">

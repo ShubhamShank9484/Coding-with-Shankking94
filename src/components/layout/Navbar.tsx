@@ -3,28 +3,12 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, X, Sun, Moon, Terminal, Sparkles, BookOpen, CheckSquare, Code2, FolderGit2, Settings } from 'lucide-react';
 import { siteConfig } from '@/config/site';
 import { Button } from '@/components/common/Button';
+import { useTheme } from '@/hooks/useTheme';
 
 export const Navbar: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isDark, setIsDark] = useState(false);
   const location = useLocation();
-
-  useEffect(() => {
-    const isDarkMode = document.documentElement.classList.contains('dark');
-    setIsDark(isDarkMode);
-  }, []);
-
-  const toggleTheme = () => {
-    const nextDark = !isDark;
-    setIsDark(nextDark);
-    if (nextDark) {
-      document.documentElement.classList.add('dark');
-      localStorage.setItem('shankking_theme', 'dark');
-    } else {
-      document.documentElement.classList.remove('dark');
-      localStorage.setItem('shankking_theme', 'light');
-    }
-  };
+  const { theme, toggleDarkMode } = useTheme();
 
   // Close mobile drawer on route change
   useEffect(() => {
@@ -45,7 +29,7 @@ export const Navbar: React.FC = () => {
         <div className="flex items-center justify-between h-16">
           {/* Brand Logo */}
           <Link to="/" className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-orange-400 flex items-center justify-center text-white shadow-brand transition-transform group-hover:scale-105">
+            <div className="w-10 h-10 rounded-xl bg-brand flex items-center justify-center text-white shadow-brand transition-transform group-hover:scale-105">
               <Code2 className="w-6 h-6 stroke-[2.2]" />
             </div>
             <div className="flex flex-col">
@@ -69,7 +53,7 @@ export const Navbar: React.FC = () => {
                   to={item.href}
                   className={`relative flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150 ${
                     isActive
-                      ? 'text-brand font-semibold bg-orange-50 dark:bg-orange-950/40'
+                      ? 'text-brand font-semibold bg-brand-light dark:bg-brand-dark-surface'
                       : 'text-slate-600 dark:text-slate-300 hover:text-brand dark:hover:text-brand hover:bg-slate-100 dark:hover:bg-slate-800/60'
                   }`}
                 >
@@ -89,18 +73,24 @@ export const Navbar: React.FC = () => {
           <div className="flex items-center gap-2">
             {/* Theme Toggle Button */}
             <button
-              onClick={toggleTheme}
+              onClick={toggleDarkMode}
               aria-label="Toggle Theme"
-              className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+              title={theme.isDarkMode ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand dark:hover:text-brand transition-colors"
             >
-              {isDark ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-slate-600" />}
+              {theme.isDarkMode ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-slate-600" />}
             </button>
 
             {/* Settings Link */}
             <Link
               to="/settings"
               aria-label="Appearance & Themes"
-              className="p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors hidden sm:inline-flex"
+              title="Appearance & Themes Customization"
+              className={`p-2 rounded-lg transition-colors hidden sm:inline-flex ${
+                location.pathname === '/settings'
+                  ? 'text-brand bg-brand-light dark:bg-brand-dark-surface'
+                  : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-brand'
+              }`}
             >
               <Settings className="w-5 h-5" />
             </Link>
@@ -139,7 +129,7 @@ export const Navbar: React.FC = () => {
                 to={item.href}
                 className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium ${
                   isActive
-                    ? 'bg-orange-50 dark:bg-orange-950/40 text-brand font-semibold'
+                    ? 'bg-brand-light dark:bg-brand-dark-surface text-brand font-semibold'
                     : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
@@ -158,7 +148,7 @@ export const Navbar: React.FC = () => {
           <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <Link
               to="/settings"
-              className="flex items-center gap-2 px-3 py-2 text-sm text-slate-600 dark:text-slate-300"
+              className="flex items-center gap-2 px-3 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-brand"
             >
               <Settings className="w-4 h-4" />
               <span>Theme & Settings</span>

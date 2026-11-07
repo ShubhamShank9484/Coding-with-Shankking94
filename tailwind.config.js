@@ -22,6 +22,9 @@ export default {
           DEFAULT: 'var(--brand-primary, #f97316)',
           hover: 'var(--brand-hover, #ea580c)',
           light: 'var(--brand-light, #ffedd5)',
+          dark: 'var(--brand-dark, #c2410c)',
+          ring: 'var(--brand-ring, rgba(249, 115, 22, 0.35))',
+          darkSurface: 'var(--brand-dark-surface, rgba(249, 115, 22, 0.15))',
         },
         navy: {
           800: '#1e293b',

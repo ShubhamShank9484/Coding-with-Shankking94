@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Clock, Eye, Code2 } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
+import { Heading } from '@/components/common/Heading';
 
 export const RecentArticles: React.FC = () => {
   const articles = [
@@ -68,9 +69,9 @@ export const RecentArticles: React.FC = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 gap-4">
         <div>
           <Badge variant="brand" size="md" className="mb-2">Recent Publications</Badge>
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+          <Heading as="h2" className="text-2xl sm:text-3xl text-slate-900 dark:text-white">
             Latest Coding Problems & Study Guides
-          </h2>
+          </Heading>
           <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400 mt-1">
             Hand-crafted tutorials with full source code, complexities, and interview talking points.
           </p>

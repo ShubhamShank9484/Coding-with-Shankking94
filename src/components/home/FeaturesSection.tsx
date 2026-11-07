@@ -2,6 +2,7 @@ import React from 'react';
 import { ShieldCheck, Sparkles, RefreshCw, Terminal, Palette, FileText } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
+import { Heading } from '@/components/common/Heading';
 
 export const FeaturesSection: React.FC = () => {
   const features = [
@@ -47,9 +48,9 @@ export const FeaturesSection: React.FC = () => {
     <section className="py-12 border-t border-slate-200/60 dark:border-slate-800/60">
       <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
         <Badge variant="brand" size="md">Platform Capabilities</Badge>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">
+        <Heading as="h2" className="text-2xl sm:text-3xl text-slate-900 dark:text-white">
           Engineered for Deep Learning & Performance
-        </h2>
+        </Heading>
         <p className="text-sm sm:text-base text-slate-600 dark:text-slate-400">
           Everything you need to master programming concepts, prepare for tech interviews, and test your skills.
         </p>

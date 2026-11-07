@@ -79,10 +79,25 @@ export interface NavItem {
   icon?: string;
 }
 
+export type AccentColor =
+  | 'orange'
+  | 'yellow'
+  | 'pink'
+  | 'red'
+  | 'blue'
+  | 'green'
+  | 'purple';
+
+export type HeadingStyle = 'modern' | 'minimal' | 'editorial';
+export type ButtonStyle = 'rounded' | 'square' | 'pill' | 'outline';
+export type CardStyle = 'elevated' | 'bordered' | 'flat';
+export type CodeBlockStyle = 'dark-editor' | 'light-editor' | 'terminal';
+
 export interface ThemeConfig {
-  accentColor: 'orange' | 'yellow' | 'pink' | 'red' | 'blue' | 'green' | 'purple';
-  headingStyle: 'default' | 'modern' | 'minimal';
-  buttonStyle: 'rounded' | 'pill' | 'square';
-  cardStyle: 'bordered' | 'shadow' | 'flat';
+  accentColor: AccentColor;
+  headingStyle: HeadingStyle;
+  buttonStyle: ButtonStyle;
+  cardStyle: CardStyle;
+  codeBlockStyle: CodeBlockStyle;
   isDarkMode: boolean;
 }
