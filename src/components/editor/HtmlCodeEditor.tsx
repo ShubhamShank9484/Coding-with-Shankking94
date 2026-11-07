@@ -164,10 +164,16 @@ export const HtmlCodeEditor: React.FC<HtmlCodeEditorProps> = ({ value, onChange,
     });
 
     viewRef.current = view;
+    if (typeof window !== 'undefined') {
+      (window as any).__cmEditorView = view;
+    }
 
     return () => {
       view.destroy();
       viewRef.current = null;
+      if (typeof window !== 'undefined' && (window as any).__cmEditorView === view) {
+        delete (window as any).__cmEditorView;
+      }
     };
   }, [theme.isDarkMode, readOnly]); // Reinitialize on theme mode toggle
 

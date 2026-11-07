@@ -106,6 +106,18 @@ export const ComposeEditor: React.FC<ComposeEditorProps> = ({
     }
   }, [content, editor]);
 
+  // Expose editor instance to test harness if available
+  useEffect(() => {
+    if (editor && typeof window !== 'undefined') {
+      (window as any).__tiptapEditor = editor;
+    }
+    return () => {
+      if (typeof window !== 'undefined') {
+        delete (window as any).__tiptapEditor;
+      }
+    };
+  }, [editor]);
+
   return (
     <div className="flex flex-col h-full border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden bg-white dark:bg-slate-900 shadow-sm transition-colors relative">
       {/* Scoped CSS Injector for Blogger highlights and custom CSS classes */}

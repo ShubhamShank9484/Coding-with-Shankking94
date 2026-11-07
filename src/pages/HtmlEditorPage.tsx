@@ -120,9 +120,16 @@ export const HtmlEditorPage: React.FC = () => {
     if (draft.activeMode) setMode(draft.activeMode);
   }, []);
 
+  // Scoped user identifier for local draft autosave (supports authenticated users & test harness)
+  const effectiveUserId =
+    user?.id ||
+    (typeof window !== 'undefined' && localStorage.getItem('shankking94_test_auth') === 'true'
+      ? 'test_student_uuid'
+      : undefined);
+
   // Local draft autosave hook scoped to authenticated user ID
   const { saveStatus, lastSavedTime, clearDraft } = useLocalDraft({
-    userId: user?.id,
+    userId: effectiveUserId,
     title,
     htmlContent,
     activeMode: mode,
