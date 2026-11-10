@@ -1,93 +1,116 @@
-# Supabase Storage Configuration Guide (Module 6)
+# Supabase Storage Configuration & Security Guide (Module 6)
 ## Coding with Shankking94 – Full-Stack Coding Knowledge & AI Learning Platform
 
-This document explains the configuration of Supabase Storage buckets for article illustrations, diagrams, and cover images in **Module 6**.
+This document details the configuration and Row Level Security (RLS) policies for Supabase Storage buckets:
+- `article-public` (public = true, 5MB limit, image MIME whitelist)
+- `article-drafts` (public = false, 5MB limit, image MIME whitelist)
+
+Migration File: [`supabase/migrations/20261107000005_create_storage_security_policies.sql`](file:///c:/Users/LENOVO/Downloads/Coding%20with%20Shankking94/supabase/migrations/20261107000005_create_storage_security_policies.sql)
 
 ---
 
 ## 1. Bucket Specifications
 
-| Bucket Name | Access | Max Size | Allowed MIME Types | Purpose |
+| Bucket Name | Visibility | File Size Limit | Whitelisted MIME Types | Purpose |
 |---|---|---|---|---|
-| `article-public` | **Public** | 5 MB | `image/jpeg`, `image/png`, `image/webp`, `image/gif`, `image/svg+xml` | Featured images and media embedded in published articles. Public read-only access. |
-| `article-drafts` | **Private** | 5 MB | `image/jpeg`, `image/png`, `image/webp`, `image/gif`, `image/svg+xml` | Temporary uploads for working drafts and pending moderation articles. Author/Admin only. |
+| `article-public` | **Public** (`public = true`) | 5 MB (5,242,880 bytes) | `image/jpeg`, `image/png`, `image/webp`, `image/gif`, `image/svg+xml` | Featured images, cover art, and diagrams embedded in published articles. Public read-only access. |
+| `article-drafts` | **Private** (`public = false`) | 5 MB (5,242,880 bytes) | `image/jpeg`, `image/png`, `image/webp`, `image/gif`, `image/svg+xml` | Temporary uploads for working drafts and articles under moderation review. Author and Admin only. |
 
 ---
 
-## 2. Setup via Supabase SQL Editor
+## 2. Storage Row Level Security (RLS) Policies
 
-If you have already executed `supabase/migrations/20261107000003_create_posts_and_publishing.sql`, the buckets are provisioned automatically.
+To protect private student assets while keeping published articles readable globally, `storage.objects` is protected by 8 dedicated policies:
 
-To manually create or inspect the buckets in the **Supabase Dashboard -> Storage**:
+### Public Bucket (`article-public`)
+
+| Policy Name | Action | Target Role | Access Rules |
+|---|---|---|---|
+| `storage_public_read_article_public` | `SELECT` | `public` (Guests, Students, Admins) | Anyone can view published article images (`bucket_id = 'article-public'`). |
+| `storage_admin_insert_article_public` | `INSERT` | `authenticated` | Only administrators (`public.is_admin()`) or server-side workflows (`service_role`) can add files. |
+| `storage_admin_update_article_public` | `UPDATE` | `authenticated` | Only administrators or server-side workflows can update files. |
+| `storage_admin_delete_article_public` | `DELETE` | `authenticated` | Only administrators or server-side workflows can delete files. |
+
+### Private Bucket (`article-drafts`)
+
+| Policy Name | Action | Target Role | Access Rules |
+|---|---|---|---|
+| `storage_drafts_select_policy` | `SELECT` | `authenticated` | The author (`owner = auth.uid()` or path `articles/<user_id>/...`) and administrators (`public.is_admin()`) can view draft assets. Supports upsert existence checks. |
+| `storage_drafts_insert_policy` | `INSERT` | `authenticated` | Authors can upload only under `articles/` path convention (`articles/<user_id>/...` or `articles/...`), owned by caller. Strict conditions; no `WITH CHECK (true)`. |
+| `storage_drafts_update_policy` | `UPDATE` | `authenticated` | Authors can update/overwrite only their own draft assets. Admins can moderate. |
+| `storage_drafts_delete_policy` | `DELETE` | `authenticated` | Authors can delete only their own draft assets. Admins can remove inappropriate assets. |
+
+---
+
+## 3. Verification SQL Query for Supabase SQL Editor
+
+Run this query in your **Supabase Dashboard -> SQL Editor** to verify that all 8 policies are active on `storage.objects`:
 
 ```sql
--- 1. Create Public Bucket for Published Articles
-INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-VALUES (
-  'article-public',
-  'article-public',
-  true,
-  5242880, -- 5 MB limit
-  ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml']
-)
-ON CONFLICT (id) DO UPDATE SET
-  public = true,
-  file_size_limit = 5242880,
-  allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'];
+SELECT 
+  policyname,
+  tablename,
+  roles,
+  cmd,
+  qual,
+  with_check
+FROM pg_policies
+WHERE schemaname = 'storage'
+  AND tablename = 'objects'
+ORDER BY policyname;
+```
 
--- 2. Create Private Bucket for In-Progress Drafts
-INSERT INTO storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-VALUES (
-  'article-drafts',
-  'article-drafts',
-  false,
-  5242880, -- 5 MB limit
-  ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml']
-)
-ON CONFLICT (id) DO UPDATE SET
-  public = false,
-  file_size_limit = 5242880,
-  allowed_mime_types = ARRAY['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'];
+### Expected Output Rows (8 Policies)
+
+```
+1. storage_admin_delete_article_public   | objects | {authenticated} | DELETE | (bucket_id = 'article-public' AND (public.is_admin() OR auth.role() = 'service_role'))
+2. storage_admin_insert_article_public   | objects | {authenticated} | INSERT | ... WITH CHECK (bucket_id = 'article-public' AND (public.is_admin() OR auth.role() = 'service_role'))
+3. storage_admin_update_article_public   | objects | {authenticated} | UPDATE | ... USING (...) WITH CHECK (...)
+4. storage_drafts_delete_policy          | objects | {authenticated} | DELETE | (bucket_id = 'article-drafts' AND (owner = auth.uid() OR split_part(name, '/', 2) = auth.uid()::text OR public.is_admin()))
+5. storage_drafts_insert_policy          | objects | {authenticated} | INSERT | ... WITH CHECK (bucket_id = 'article-drafts' AND split_part(name, '/', 1) = 'articles' AND ...)
+6. storage_drafts_select_policy          | objects | {authenticated} | SELECT | (bucket_id = 'article-drafts' AND (owner = auth.uid() OR split_part(name, '/', 2) = auth.uid()::text OR public.is_admin()))
+7. storage_drafts_update_policy          | objects | {authenticated} | UPDATE | ... USING (...) WITH CHECK (...)
+8. storage_public_read_article_public    | objects | {public}        | SELECT | (bucket_id = 'article-public')
 ```
 
 ---
 
-## 3. Storage Row Level Security (RLS) Policies
+## 4. Security Test Matrix
 
-To enforce author isolation and security in Supabase Storage, run the following policies:
+### Test 1: Owner Access (Student A)
+- **Actor**: Authenticated Student A (`auth.uid() = 'student-a-uuid'`).
+- **Target**: `article-drafts/articles/student-a-uuid/cover.png`.
+- **Expected Outcome**:
+  - `INSERT`: **ALLOWED** (Matches user subfolder and `articles/` prefix).
+  - `SELECT`: **ALLOWED** (Matches `auth.uid() = owner` or `split_part(name, '/', 2) = auth.uid()`).
+  - `UPDATE`: **ALLOWED** (Enables seamless upsert without 403).
+  - `DELETE`: **ALLOWED** (Author can remove their own image).
 
-```sql
--- Allow public reading of objects in 'article-public'
-DROP POLICY IF EXISTS "Public can view article-public images" ON storage.objects;
-CREATE POLICY "Public can view article-public images"
-  ON storage.objects FOR SELECT
-  USING (bucket_id = 'article-public');
+### Test 2: Cross-User Access (Student B -> Student A's Draft)
+- **Actor**: Authenticated Student B (`auth.uid() = 'student-b-uuid'`).
+- **Target**: `article-drafts/articles/student-a-uuid/cover.png`.
+- **Expected Outcome**:
+  - `SELECT`: **DENIED** (0 rows returned; `auth.uid()` does not match owner and student is not admin).
+  - `UPDATE`: **DENIED** (Permission denied; RLS blocks update).
+  - `DELETE`: **DENIED** (Permission denied; RLS blocks deletion).
 
--- Allow authenticated users to upload images to 'article-public' and 'article-drafts' (<5MB)
-DROP POLICY IF EXISTS "Authenticated users can upload article media" ON storage.objects;
-CREATE POLICY "Authenticated users can upload article media"
-  ON storage.objects FOR INSERT
-  TO authenticated
-  WITH CHECK (
-    bucket_id IN ('article-public', 'article-drafts')
-  );
+### Test 3: Administrator Access
+- **Actor**: Authenticated Admin (`public.is_admin() = true`).
+- **Target**: `article-drafts/articles/student-a-uuid/cover.png` and `article-public/articles/cover.png`.
+- **Expected Outcome**:
+  - `article-drafts` Review: **ALLOWED** (Admin can inspect draft illustrations during moderation review).
+  - `article-public` Publish / Upload: **ALLOWED** (Admin can move approved images into public storage).
 
--- Allow authors to update or delete their own media
-DROP POLICY IF EXISTS "Authors can manage own article images" ON storage.objects;
-CREATE POLICY "Authors can manage own article images"
-  ON storage.objects FOR ALL
-  TO authenticated
-  USING (
-    bucket_id IN ('article-public', 'article-drafts')
-    AND (auth.uid() = owner OR public.is_admin())
-  );
-```
+### Test 4: Guest Access (Unauthenticated)
+- **Actor**: Anonymous Guest (`auth.role() = 'anon'`, `auth.uid() IS NULL`).
+- **Target 1**: `article-public/articles/binary-search.png` -> **ALLOWED** (Public article reader displays images).
+- **Target 2**: `article-drafts/articles/...` -> **DENIED** (Private drafts are strictly inaccessible to guests).
 
 ---
 
-## 4. Local Development & Offline Fallback
+## 5. Client Path & Upsert Support
 
-The client application includes automatic fallback handling in `src/services/postService.ts`:
-- When Supabase credentials or network access are unavailable, the image upload pipeline converts the image file into a local Data URL (`data:image/png;base64,...`) via HTML5 `FileReader`.
-- Size limits (<5MB) and format validations (`JPG`, `PNG`, `WEBP`, `GIF`, `SVG`) are strictly verified on the client before processing.
-- This ensures offline testing and local demonstrations work reliably without external dependencies.
+In `src/services/postService.ts`:
+- Uploads automatically scope the path: `articles/<authorId>/<timestamp>-<hash>.<ext>`.
+- The storage policy includes a matching `SELECT` rule for `article-drafts`, fulfilling the Supabase Storage API prerequisite when using `{ upsert: true }` or checking object existence.
+- Free-tier safety: No service-role keys are exposed on the client; all operations rely on authenticated JWTs evaluated by PostgreSQL RLS.

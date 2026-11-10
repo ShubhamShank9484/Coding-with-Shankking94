@@ -1143,7 +1143,8 @@ export const restoreRevision = async (
 
 export const uploadArticleImage = async (
   file: File,
-  isPublic: boolean = true
+  isPublic: boolean = true,
+  authorId?: string
 ): Promise<string> => {
   if (file.size > 5 * 1024 * 1024) {
     throw new Error('Image size exceeds 5MB limit.');
@@ -1156,7 +1157,20 @@ export const uploadArticleImage = async (
 
   const bucket = isPublic ? 'article-public' : 'article-drafts';
   const fileExt = file.name.split('.').pop() || 'png';
-  const filePath = `articles/${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
+
+  // Determine user-scoped folder under articles/
+  let effectiveAuthor = authorId;
+  if (!effectiveAuthor && shouldUseSupabase()) {
+    try {
+      const { data } = await supabase.auth.getUser();
+      if (data?.user?.id) {
+        effectiveAuthor = data.user.id;
+      }
+    } catch {}
+  }
+
+  const folderSegment = effectiveAuthor ? `${effectiveAuthor}/` : '';
+  const filePath = `articles/${folderSegment}${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${fileExt}`;
 
   if (shouldUseSupabase()) {
     try {

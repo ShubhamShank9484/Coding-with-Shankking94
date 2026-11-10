@@ -201,7 +201,7 @@ export const PublishingSettingsPanel: React.FC<PublishingSettingsPanelProps> = (
 
     try {
       const isPublic = post.status === 'published';
-      const uploadedUrl = await uploadArticleImage(file, isPublic);
+      const uploadedUrl = await uploadArticleImage(file, isPublic, post.author_id);
       onPostChange({
         featured_image_url: uploadedUrl,
         og_image_url: uploadedUrl,
