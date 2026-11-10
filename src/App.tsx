@@ -18,6 +18,10 @@ import { HtmlEditorPage } from '@/pages/HtmlEditorPage';
 import { TemplateLibraryPage } from '@/pages/TemplateLibraryPage';
 import { FormEditorPage } from '@/pages/FormEditorPage';
 import { CustomTemplateBuilderPage } from '@/pages/CustomTemplateBuilderPage';
+import { PublicArticlePage } from '@/pages/PublicArticlePage';
+import { StudentPostsPage } from '@/pages/StudentPostsPage';
+import { AdminPostsPage } from '@/pages/AdminPostsPage';
+import { AdminApprovalsPage } from '@/pages/AdminApprovalsPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminRoute } from '@/components/auth/AdminRoute';
 import { BookOpen, Sparkles, CheckSquare, Terminal, FolderGit2, Bookmark } from 'lucide-react';
@@ -41,17 +45,8 @@ export const App: React.FC = () => {
                 />
               }
             />
-            <Route
-              path="/learn/:slug"
-              element={
-                <PlaceholderPage
-                  title="Article & Coding Solution Display"
-                  moduleNumber={8}
-                  description="Syntax-highlighted code blocks, multi-language solutions, step-by-step approaches, time/space complexities, and interview points."
-                  icon={<BookOpen className="w-8 h-8" />}
-                />
-              }
-            />
+            <Route path="/learn/:slug" element={<PublicArticlePage />} />
+            <Route path="/learn/:category/:slug" element={<PublicArticlePage />} />
             <Route
               path="/practice"
               element={
@@ -163,6 +158,14 @@ export const App: React.FC = () => {
               }
             />
             <Route
+              path="/dashboard/my-posts"
+              element={
+                <ProtectedRoute>
+                  <StudentPostsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/my-saved-questions"
               element={
                 <ProtectedRoute>
@@ -182,6 +185,22 @@ export const App: React.FC = () => {
               element={
                 <AdminRoute>
                   <AdminDashboardPage />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/posts"
+              element={
+                <AdminRoute>
+                  <AdminPostsPage />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/approvals"
+              element={
+                <AdminRoute>
+                  <AdminApprovalsPage />
                 </AdminRoute>
               }
             />

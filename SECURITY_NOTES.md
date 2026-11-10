@@ -69,3 +69,27 @@
 - **Markup & Layout Extraction Security:**
   - Extracting templates from existing HTML articles (`extractLayoutAsTemplate`) parses the DOM in a sandboxed parser, strips all user text, and retains only structural block definitions.
   - Scripts, inline event handlers, and data bindings are omitted from generated template schemas.
+
+---
+
+## 8. Content Management & Publishing Security (Module 6)
+
+- **Post Security Definer Trigger (`public.enforce_post_security()`):**
+  - Evaluates every insert and update on `public.posts` with `SECURITY DEFINER` privileges.
+  - Non-admin callers attempting to set `status` to `published` or `scheduled` trigger an immediate PostgreSQL exception (`RAISE EXCEPTION 'Permission Denied'`).
+  - Non-admins cannot alter audit columns (`approved_by`, `approved_at`).
+  - Non-admins cannot reassign or forge `author_id` (always forced to `auth.uid()`).
+  - Transitions to `pending_approval` automatically clear past `rejection_reason`.
+- **Admin Moderation & Rejection Integrity:**
+  - When an admin rejects an article, a descriptive `rejection_reason` is strictly required (`rejection_reason IS NOT NULL AND TRIM(rejection_reason) != ''`).
+- **Row Level Security (RLS) on `public.posts`:**
+  - Guests and anon callers are granted `SELECT` access exclusively to posts where `status = 'published' AND deleted_at IS NULL AND (published_at IS NULL OR published_at <= NOW())`.
+  - Student authors can only view, update, or soft-delete their own posts (`author_id = auth.uid()`).
+  - Admins hold full management privileges guarded by `public.is_admin()`.
+- **Revision History & Activity Log Security:**
+  - `public.post_revisions` and `public.article_activity_logs` are protected by RLS; authors can only inspect logs relating to their own submissions.
+- **Supabase Storage Bucket Security:**
+  - Max file upload size of 5MB enforced at both client and bucket levels.
+  - Strict MIME whitelist: `image/jpeg`, `image/png`, `image/webp`, `image/gif`, `image/svg+xml`.
+  - `article-drafts` bucket is private; only author and admin have read/write access.
+  - `article-public` bucket is public-read, with uploads restricted to authenticated users.

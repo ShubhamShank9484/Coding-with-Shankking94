@@ -11,7 +11,14 @@ export interface UserProfile {
   updatedAt: string;
 }
 
-export type PostStatus = 'draft' | 'private' | 'pending_approval' | 'published' | 'rejected';
+export type PostStatus =
+  | 'draft'
+  | 'private'
+  | 'pending_approval'
+  | 'rejected'
+  | 'scheduled'
+  | 'published'
+  | 'trashed';
 export type PostEditorType = 'html' | 'form';
 export type DifficultyLevel = 'Easy' | 'Medium' | 'Hard' | 'Expert';
 
@@ -126,3 +133,4 @@ export interface LocalDraft {
 }
 
 export * from './template';
+export * from './post';

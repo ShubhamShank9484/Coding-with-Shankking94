@@ -1,13 +1,15 @@
 import React, { useState, useCallback, useRef, useEffect } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useLocalDraft } from '@/hooks/useLocalDraft';
 import { EditorMode, LocalDraft } from '@/types';
 import { TemplateCategory } from '@/types/template';
+import { PostRecord } from '@/types/post';
 import { EditorHeader } from '@/components/editor/EditorHeader';
 import { HtmlCodeEditor } from '@/components/editor/HtmlCodeEditor';
 import { ComposeEditor } from '@/components/editor/ComposeEditor';
 import { EditorPreview } from '@/components/editor/EditorPreview';
+import { PublishingSettingsPanel } from '@/components/editor/publishing/PublishingSettingsPanel';
 import {
   decomposeHtml,
   reconstructHtml,
@@ -17,6 +19,15 @@ import {
 import { detectUnsupportedMarkup, generateExportHtml } from '@/utils/sanitizeHtml';
 import { extractLayoutAsTemplate } from '@/utils/articleHtmlGenerator';
 import { saveCustomTemplate } from '@/services/templateService';
+import {
+  getPostById,
+  saveDraft,
+  savePrivate,
+  submitForApproval,
+  approveAndPublish,
+  approveAndSchedule,
+  slugify,
+} from '@/services/postService';
 import { AlertTriangle, X, CheckCircle, LayoutTemplate, BookmarkPlus } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 
@@ -108,6 +119,21 @@ export const HtmlEditorPage: React.FC = () => {
   const [isComposeModified, setIsComposeModified] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
 
+  // Module 6: Post & Publishing Management State
+  const [searchParams] = useSearchParams();
+  const queryPostId = searchParams.get('id');
+  const [isPublishingPanelOpen, setIsPublishingPanelOpen] = useState(false);
+  const [isPublishSaving, setIsPublishSaving] = useState(false);
+  const [currentPost, setCurrentPost] = useState<Partial<PostRecord>>({
+    title: initialTitle,
+    slug: slugify(initialTitle),
+    content_html: initialHtml,
+    category: 'Data Structures & Algorithms',
+    tags: ['DSA', 'Binary Search', 'Java'],
+    status: 'draft',
+    editor_type: 'html',
+  });
+
   // Template Save Modal state
   const [isSaveTemplateModalOpen, setIsSaveTemplateModalOpen] = useState(false);
   const [saveTemplateName, setSaveTemplateName] = useState('');
@@ -145,6 +171,26 @@ export const HtmlEditorPage: React.FC = () => {
       return () => clearTimeout(timer);
     }
   }, [incomingState]);
+
+  // Load existing post if id query param exists
+  useEffect(() => {
+    if (queryPostId) {
+      getPostById(queryPostId).then((found) => {
+        if (found) {
+          setCurrentPost(found);
+          setTitle(found.title);
+          setHtmlContent(found.content_html);
+          const decomposed = decomposeHtml(found.content_html);
+          setDecomposedDoc(decomposed);
+          setComposeBodyContent(decomposed.bodyContent);
+          originalSourceSnapshotRef.current = found.content_html;
+          setStatusFeedback(`Loaded post: "${found.title}"`);
+          const timer = setTimeout(() => setStatusFeedback(null), 3500);
+          return () => clearTimeout(timer);
+        }
+      });
+    }
+  }, [queryPostId]);
 
   // Restore draft callback
   const handleRestoreDraft = useCallback((draft: LocalDraft) => {
@@ -342,6 +388,201 @@ export const HtmlEditorPage: React.FC = () => {
     }
   };
 
+  // Module 6: Publishing Workflow Handlers
+  const handleTitleChange = (newTitle: string) => {
+    setTitle(newTitle);
+    setCurrentPost((prev) => ({
+      ...prev,
+      title: newTitle,
+      slug: prev.slug || slugify(newTitle),
+    }));
+  };
+
+  const getEffectiveAuthor = () => {
+    const testId = typeof window !== 'undefined' && localStorage.getItem('shankking94_test_auth') === 'true'
+      ? 'test_student_uuid'
+      : 'f49368ee-0000-0000-0000-000000000000';
+    return {
+      id: user?.id || testId,
+      email: user?.email || (testId === 'test_student_uuid' ? 'student@example.com' : 'shankking94@example.com'),
+      fullName: user?.user_metadata?.full_name || (isAdmin ? 'Admin' : 'Student Author'),
+    };
+  };
+
+  const handleSaveDraft = async () => {
+    setIsPublishSaving(true);
+    try {
+      const author = getEffectiveAuthor();
+      const saved = await saveDraft(
+        {
+          ...currentPost,
+          title,
+          content_html: htmlContent,
+          editor_type: 'html',
+        },
+        author.id,
+        author
+      );
+      setCurrentPost(saved);
+      setStatusFeedback('Draft saved successfully!');
+      setTimeout(() => setStatusFeedback(null), 3500);
+    } catch (err: any) {
+      alert(`Failed to save draft: ${err.message}`);
+    } finally {
+      setIsPublishSaving(false);
+    }
+  };
+
+  const handleSavePrivate = async () => {
+    setIsPublishSaving(true);
+    try {
+      const author = getEffectiveAuthor();
+      const saved = await savePrivate(
+        {
+          ...currentPost,
+          title,
+          content_html: htmlContent,
+          editor_type: 'html',
+        },
+        author.id,
+        author
+      );
+      setCurrentPost(saved);
+      setStatusFeedback('Post saved privately!');
+      setTimeout(() => setStatusFeedback(null), 3500);
+    } catch (err: any) {
+      alert(`Failed to save private post: ${err.message}`);
+    } finally {
+      setIsPublishSaving(false);
+    }
+  };
+
+  const handleSubmitForApproval = async (notes?: string) => {
+    setIsPublishSaving(true);
+    try {
+      const author = getEffectiveAuthor();
+      let postToSubmit = currentPost;
+      if (!postToSubmit.id) {
+        postToSubmit = await saveDraft(
+          {
+            ...currentPost,
+            title,
+            content_html: htmlContent,
+            editor_type: 'html',
+          },
+          author.id,
+          author
+        );
+      } else {
+        postToSubmit = await saveDraft(
+          {
+            ...currentPost,
+            id: postToSubmit.id,
+            title,
+            content_html: htmlContent,
+            editor_type: 'html',
+          },
+          author.id,
+          author
+        );
+      }
+      const submitted = await submitForApproval(postToSubmit.id!, author.email, notes);
+      setCurrentPost(submitted);
+      setStatusFeedback('Submitted for admin approval! Reviewers notified.');
+      setTimeout(() => setStatusFeedback(null), 4000);
+    } catch (err: any) {
+      alert(`Failed to submit for approval: ${err.message}`);
+    } finally {
+      setIsPublishSaving(false);
+    }
+  };
+
+  const handlePublishNow = async (customDateUtc?: string) => {
+    if (!isAdmin) {
+      alert('Only administrators can publish articles live.');
+      return;
+    }
+    setIsPublishSaving(true);
+    try {
+      const author = getEffectiveAuthor();
+      let targetPost = currentPost;
+      if (!targetPost.id) {
+        targetPost = await saveDraft(
+          {
+            ...currentPost,
+            title,
+            content_html: htmlContent,
+            editor_type: 'html',
+          },
+          author.id,
+          author
+        );
+      }
+      const published = await approveAndPublish(
+        targetPost.id!,
+        author.id,
+        author.email,
+        customDateUtc
+      );
+      setCurrentPost(published);
+      setStatusFeedback('Article published live to the platform!');
+      setTimeout(() => setStatusFeedback(null), 4000);
+    } catch (err: any) {
+      alert(`Failed to publish: ${err.message}`);
+    } finally {
+      setIsPublishSaving(false);
+    }
+  };
+
+  const handleSchedule = async (scheduledDateUtc: string) => {
+    if (!isAdmin) {
+      alert('Only administrators can schedule articles.');
+      return;
+    }
+    setIsPublishSaving(true);
+    try {
+      const author = getEffectiveAuthor();
+      let targetPost = currentPost;
+      if (!targetPost.id) {
+        targetPost = await saveDraft(
+          {
+            ...currentPost,
+            title,
+            content_html: htmlContent,
+            editor_type: 'html',
+          },
+          author.id,
+          author
+        );
+      }
+      const scheduled = await approveAndSchedule(
+        targetPost.id!,
+        author.id,
+        author.email,
+        scheduledDateUtc
+      );
+      setCurrentPost(scheduled);
+      setStatusFeedback('Article scheduled successfully!');
+      setTimeout(() => setStatusFeedback(null), 4000);
+    } catch (err: any) {
+      alert(`Failed to schedule article: ${err.message}`);
+    } finally {
+      setIsPublishSaving(false);
+    }
+  };
+
+  const handleRevisionRestored = (restoredPost: PostRecord) => {
+    setCurrentPost(restoredPost);
+    setTitle(restoredPost.title);
+    setHtmlContent(restoredPost.content_html);
+    const decomposed = decomposeHtml(restoredPost.content_html);
+    setDecomposedDoc(decomposed);
+    setComposeBodyContent(decomposed.bodyContent);
+    originalSourceSnapshotRef.current = restoredPost.content_html;
+    setStatusFeedback('Revision restored successfully!');
+    setTimeout(() => setStatusFeedback(null), 3500);
+  };
+
   return (
     <div className="max-w-7xl mx-auto space-y-5 py-6 px-4 sm:px-6 lg:px-8">
       {/* Toast Feedback */}
@@ -355,7 +596,7 @@ export const HtmlEditorPage: React.FC = () => {
       {/* Editor Header Bar */}
       <EditorHeader
         title={title}
-        onTitleChange={setTitle}
+        onTitleChange={handleTitleChange}
         mode={mode}
         onModeChange={handleModeChange}
         splitView={splitView}
@@ -370,6 +611,9 @@ export const HtmlEditorPage: React.FC = () => {
           setSaveTemplateName(title || 'Custom Layout');
           setIsSaveTemplateModalOpen(true);
         }}
+        onOpenPublishSettings={() => setIsPublishingPanelOpen(true)}
+        postStatus={currentPost.status || 'draft'}
+        rejectionReason={currentPost.rejection_reason}
         saveStatus={saveStatus}
         lastSavedTime={lastSavedTime}
       />
@@ -585,6 +829,27 @@ export const HtmlEditorPage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Blogger-Style Publishing Settings Slide-over Panel (Module 6) */}
+      <PublishingSettingsPanel
+        isOpen={isPublishingPanelOpen}
+        onClose={() => setIsPublishingPanelOpen(false)}
+        post={{
+          ...currentPost,
+          title,
+          content_html: htmlContent,
+        }}
+        onPostChange={(updates) => setCurrentPost((prev) => ({ ...prev, ...updates }))}
+        onSaveDraft={handleSaveDraft}
+        onSavePrivate={handleSavePrivate}
+        onSubmitForApproval={handleSubmitForApproval}
+        onPublishNow={handlePublishNow}
+        onSchedule={handleSchedule}
+        isAdmin={isAdmin}
+        isSaving={isPublishSaving}
+        currentPostId={currentPost.id}
+        onRevisionRestored={handleRevisionRestored}
+      />
     </div>
   );
 };

@@ -100,7 +100,18 @@ flowchart TD
   - **Visual Custom Template Builder (`/editor/templates/create`):** Palette of 16 modular block types, drag/reordering, duplication, deletion, property configuration, and saving to `public.article_templates` or offline local storage.
   - **Save Current Layout as Template:** Layout extractor in both Form and HTML editors that strips private text content and saves clean structural schemas into the template library.
   - **Supabase Integration & RLS:** Dedicated `public.article_templates` table with public global access, private user isolation, and admin global publishing controls.
-- **Article Lifecycle States:** `draft`, `private`, `pending_approval`, `published`, `rejected` to be permanently managed in Supabase PostgreSQL in Module 6.
+- **Content Management & Publishing Workflow (Module 6 Completed):**
+  - **Unified Permanent Database Storage (`public.posts`):** Unified schema bridging Module 4 (HTML/Compose Editor) and Module 5 (Form Editor) with full offline fallback and seed foundation posts.
+  - **Complete Status Lifecycle:** `draft`, `private`, `pending_approval`, `rejected`, `scheduled`, `published`, `trashed` with server-side trigger verification (`enforce_post_security`).
+  - **Blogger-Style Publishing Settings Panel (`PublishingSettingsPanel`):** Collapsible 8-section slide-over sidebar in both editors providing status controls, IST timing, custom slugs, tags, taxonomies, featured cover image uploads, SEO descriptions, and revision rollback.
+  - **Asia/Kolkata (IST = UTC+5:30) Scheduling:** Timezone-aware date pickers converting IST to UTC ISO timestamps for database persistence, with zero-cost automation via `publish_due_posts()` function, optional `pg_cron`, and client-side check triggers.
+  - **Admin Content Suite (`/admin/posts`):** Comprehensive table with status tabs, search, category filtering, sorting, bulk actions, and direct editor routing based on `editor_type`.
+  - **Moderation Queue (`/admin/approvals`):** Dedicated moderation queue for student submissions with full rendered/source article review modal, immediate approval, scheduled approval, and rejection with mandatory feedback notes.
+  - **Student Author Studio (`/dashboard/my-posts`):** Student-facing submission center with real-time status tracking, rejection feedback displays, and 1-click "Edit & Resubmit" workflow.
+  - **Public Article Reader (`/learn/:slug` & `/learn/:category/:slug`):** High-fidelity article reader preserving custom CSS style blocks (`<style>`), `.highlight` classes, syntax-highlighted code blocks, tables, responsive images, and view count tracking.
+  - **Revision History (`public.post_revisions`):** Automated snapshot generation on every title/content edit with full revision inspection and rollback.
+  - **Activity Audit Trail (`public.article_activity_logs`):** Immutable log of all article transitions.
+  - **Supabase Storage Subsystem:** Dedicated `article-public` and `article-drafts` buckets with 5MB validation, image MIME whitelist, and local Data-URL fallback.
 
 ### 4.3 Shankking AI Learning Agent Orchestration
 - **Input Channels:**

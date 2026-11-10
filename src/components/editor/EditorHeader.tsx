@@ -19,9 +19,10 @@ import {
   RotateCcw,
   LayoutTemplate,
   FileEdit,
+  Send,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
-import { EditorMode } from '@/types';
+import { EditorMode, PostStatus } from '@/types';
 import { SaveStatus } from '@/hooks/useLocalDraft';
 
 interface EditorHeaderProps {
@@ -38,6 +39,9 @@ interface EditorHeaderProps {
   onRestoreOriginal?: () => void;
   canRestoreOriginal?: boolean;
   onSaveAsTemplate?: () => void;
+  onOpenPublishSettings?: () => void;
+  postStatus?: PostStatus;
+  rejectionReason?: string | null;
   saveStatus: SaveStatus;
   lastSavedTime: string | null;
 }
@@ -56,6 +60,9 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
   onRestoreOriginal,
   canRestoreOriginal = false,
   onSaveAsTemplate,
+  onOpenPublishSettings,
+  postStatus = 'draft',
+  rejectionReason,
   saveStatus,
   lastSavedTime,
 }) => {
@@ -211,6 +218,20 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
             Paste HTML
           </Button>
 
+          {/* Publish / Settings Button (Module 6) */}
+          {onOpenPublishSettings && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onOpenPublishSettings}
+              leftIcon={<Send className="w-3.5 h-3.5" />}
+              className="shadow-brand font-bold"
+              title="Open Blogger-Style Publishing Settings Panel"
+            >
+              Publish / Settings
+            </Button>
+          )}
+
           {/* Export Button */}
           <Button
             variant="secondary"
@@ -294,13 +315,85 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
         </div>
       </div>
 
-      {/* Local Storage Notice Banner */}
-      <div className="p-3 rounded-lg bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/40 text-blue-800 dark:text-blue-300 text-xs flex items-center gap-2">
-        <Info className="w-4 h-4 text-blue-500 shrink-0" />
-        <span>
-          <strong>Local Draft Mode:</strong> Changes are saved automatically to your browser storage. Permanent database publishing workflows will be enabled in future modules.
-        </span>
-      </div>
+      {/* Publishing Status Banner */}
+      {postStatus === 'rejected' ? (
+        <div className="p-3 rounded-lg bg-red-50/90 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 text-red-800 dark:text-red-300 text-xs space-y-1">
+          <div className="flex items-center justify-between">
+            <span className="font-bold flex items-center gap-1.5">
+              <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />
+              Submission Rejected by Administrator
+            </span>
+            {onOpenPublishSettings && (
+              <button
+                type="button"
+                onClick={onOpenPublishSettings}
+                className="font-bold underline text-red-700 dark:text-red-400 hover:text-red-900"
+              >
+                Review &amp; Resubmit
+              </button>
+            )}
+          </div>
+          {rejectionReason && (
+            <p className="bg-white/80 dark:bg-slate-900/80 p-2 rounded border border-red-200 dark:border-red-800">
+              {rejectionReason}
+            </p>
+          )}
+        </div>
+      ) : postStatus === 'pending_approval' ? (
+        <div className="p-3 rounded-lg bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/40 text-amber-800 dark:text-amber-300 text-xs flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+            <span>
+              <strong>Pending Admin Review:</strong> This article has been submitted to the moderation queue.
+            </span>
+          </div>
+          {onOpenPublishSettings && (
+            <button
+              type="button"
+              onClick={onOpenPublishSettings}
+              className="text-amber-700 dark:text-amber-300 font-bold underline shrink-0"
+            >
+              Settings
+            </button>
+          )}
+        </div>
+      ) : postStatus === 'published' ? (
+        <div className="p-3 rounded-lg bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-xs flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>
+              <strong>Published Live:</strong> This article is live on the public learning platform.
+            </span>
+          </div>
+          {onOpenPublishSettings && (
+            <button
+              type="button"
+              onClick={onOpenPublishSettings}
+              className="text-emerald-700 dark:text-emerald-300 font-bold underline shrink-0"
+            >
+              Settings
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 text-xs flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Info className="w-4 h-4 text-brand shrink-0" />
+            <span>
+              <strong>Publishing Workflow:</strong> Save drafts, private articles, or submit for admin moderation and scheduling via <strong>Publish / Settings</strong>.
+            </span>
+          </div>
+          {onOpenPublishSettings && (
+            <button
+              type="button"
+              onClick={onOpenPublishSettings}
+              className="text-brand font-bold underline shrink-0"
+            >
+              Open Settings
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Paste HTML Modal */}
       {isPasteModalOpen && (

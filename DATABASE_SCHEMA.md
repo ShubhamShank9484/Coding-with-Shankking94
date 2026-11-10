@@ -80,34 +80,71 @@ CREATE TABLE subcategories (
 );
 ```
 
-### 2.3 `posts`
-All articles, problem solutions, and study notes.
-```sql
-CREATE TYPE post_status AS ENUM ('draft', 'private', 'pending_approval', 'published', 'rejected');
-CREATE TYPE post_editor_type AS ENUM ('html', 'form');
+### 2.3 `posts`, `post_revisions` & `article_activity_logs` (Module 6)
+All articles, problem solutions, study notes, revision snapshots, and audit trail.
 
-CREATE TABLE posts (
+```sql
+-- 1. Main Posts Table
+CREATE TABLE public.posts (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    author_id UUID NOT NULL REFERENCES profiles(id) ON DELETE RESTRICT,
+    author_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
-    slug TEXT NOT NULL UNIQUE,
-    editor_type post_editor_type NOT NULL DEFAULT 'form',
-    status post_status NOT NULL DEFAULT 'draft',
-    category_id UUID REFERENCES categories(id) ON DELETE SET NULL,
-    subcategory_id UUID REFERENCES subcategories(id) ON DELETE SET NULL,
-    difficulty TEXT CHECK (difficulty IN ('Easy', 'Medium', 'Hard', 'Expert')),
-    tags TEXT[] DEFAULT '{}',
-    summary TEXT,
-    html_content TEXT, -- Sanitized HTML content when editor_type = 'html'
-    form_data JSONB,   -- Structured fields when editor_type = 'form'
+    slug TEXT NOT NULL,
+    content_html TEXT NOT NULL DEFAULT '',
+    excerpt TEXT,
+    category TEXT NOT NULL DEFAULT 'General',
+    subcategory TEXT,
+    tags TEXT[] DEFAULT '{}'::TEXT[],
+    featured_image_url TEXT,
+    featured_image_alt TEXT,
+    featured_image_caption TEXT,
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'private', 'pending_approval', 'rejected', 'scheduled', 'published', 'trashed')),
+    editor_type TEXT NOT NULL DEFAULT 'html' CHECK (editor_type IN ('html', 'form')),
+    form_data JSONB,
+    seo_title TEXT,
+    seo_description TEXT,
+    seo_canonical_url TEXT,
+    og_image_url TEXT,
+    published_at TIMESTAMPTZ,
+    scheduled_at TIMESTAMPTZ,
     rejection_reason TEXT,
-    view_count INT DEFAULT 0,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    published_at TIMESTAMPTZ
+    approved_by UUID REFERENCES auth.users(id),
+    approved_at TIMESTAMPTZ,
+    view_count INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+    deleted_at TIMESTAMPTZ
 );
-CREATE INDEX idx_posts_status ON posts(status);
-CREATE INDEX idx_posts_slug ON posts(slug);
+
+CREATE UNIQUE INDEX idx_posts_unique_slug_active ON public.posts(slug) WHERE deleted_at IS NULL;
+CREATE INDEX idx_posts_status ON public.posts(status);
+CREATE INDEX idx_posts_category ON public.posts(category);
+CREATE INDEX idx_posts_published_at ON public.posts(published_at);
+CREATE INDEX idx_posts_scheduled_at ON public.posts(scheduled_at);
+
+-- 2. Post Revision Snapshots Table
+CREATE TABLE public.post_revisions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    post_id UUID NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE,
+    author_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+    revision_number INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    content_html TEXT NOT NULL,
+    summary TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+CREATE INDEX idx_post_revisions_lookup ON public.post_revisions(post_id, revision_number DESC);
+
+-- 3. Article Activity & Audit Logs Table
+CREATE TABLE public.article_activity_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    post_id UUID REFERENCES public.posts(id) ON DELETE CASCADE,
+    user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+    action TEXT NOT NULL,
+    notes TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+CREATE INDEX idx_article_activity_logs_post ON public.article_activity_logs(post_id, created_at DESC);
 ```
 
 ### 2.4 `questions` & `question_options`

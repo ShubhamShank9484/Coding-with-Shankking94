@@ -1,14 +1,42 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, CheckSquare, Sparkles, Bookmark, User, Clock, ShieldCheck, ArrowRight, Terminal, FileCode, LayoutTemplate, FileEdit } from 'lucide-react';
+import {
+  BookOpen,
+  CheckSquare,
+  Sparkles,
+  Bookmark,
+  User,
+  Clock,
+  ShieldCheck,
+  ArrowRight,
+  Terminal,
+  FileCode,
+  LayoutTemplate,
+  FileEdit,
+  FileText,
+} from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { Button } from '@/components/common/Button';
 import { Badge } from '@/components/common/Badge';
 import { Heading } from '@/components/common/Heading';
 import { useAuth } from '@/hooks/useAuth';
+import { getPosts } from '@/services/postService';
 
 export const DashboardPage: React.FC = () => {
   const { user, profile, role, profileLoading, profileError, refreshProfile, isAdmin } = useAuth();
+  const [articleCount, setArticleCount] = useState<number>(0);
+  const [pendingCount, setPendingCount] = useState<number>(0);
+
+  const effectiveAuthorId = user?.id || (typeof window !== 'undefined' && localStorage.getItem('shankking94_test_auth') === 'true' ? 'test_student_uuid' : undefined);
+
+  useEffect(() => {
+    if (effectiveAuthorId) {
+      getPosts({ authorId: effectiveAuthorId, limit: 100 }).then((res) => {
+        setArticleCount(res.posts.length);
+        setPendingCount(res.posts.filter((p) => p.status === 'pending_approval').length);
+      });
+    }
+  }, [effectiveAuthorId]);
 
   const displayName = profile?.fullName || user?.user_metadata?.full_name || user?.email?.split('@')[0] || 'User';
 
@@ -87,8 +115,13 @@ export const DashboardPage: React.FC = () => {
         </p>
 
         <div className="pt-2 flex flex-wrap items-center gap-3">
+          <Link to="/dashboard/my-posts">
+            <Button size="sm" variant="primary" leftIcon={<FileText className="w-4 h-4" />}>
+              My Articles {pendingCount > 0 ? `(${articleCount} • ${pendingCount} in review)` : `(${articleCount})`}
+            </Button>
+          </Link>
           <Link to="/practice">
-            <Button size="sm" variant="primary" leftIcon={<CheckSquare className="w-4 h-4" />}>
+            <Button size="sm" variant="secondary" leftIcon={<CheckSquare className="w-4 h-4" />}>
               Practice MCQs
             </Button>
           </Link>

@@ -21,6 +21,7 @@ import {
   FileCode,
   LayoutTemplate,
   FileEdit,
+  FileText,
 } from 'lucide-react';
 import { siteConfig } from '@/config/site';
 import { Button } from '@/components/common/Button';
@@ -139,18 +140,32 @@ export const Navbar: React.FC = () => {
                     <span>Role Error</span>
                   </Badge>
                 ) : isAdmin ? (
-                  <Link to="/admin">
-                    <Badge variant="brand" size="sm" className="hover:scale-105 transition-transform cursor-pointer">
-                      <ShieldCheck className="w-3.5 h-3.5 mr-1" />
-                      <span>Admin</span>
-                    </Badge>
-                  </Link>
+                  <div className="flex items-center gap-1.5">
+                    <Link to="/admin">
+                      <Badge variant="brand" size="sm" className="hover:scale-105 transition-transform cursor-pointer">
+                        <ShieldCheck className="w-3.5 h-3.5 mr-1" />
+                        <span>Admin</span>
+                      </Badge>
+                    </Link>
+                    <Link to="/admin/posts" title="Manage All Articles & Status">
+                      <Button size="sm" variant="outline" leftIcon={<FileText className="w-3.5 h-3.5 text-brand" />}>
+                        <span className="hidden xl:inline">Manage </span>Posts
+                      </Button>
+                    </Link>
+                  </div>
                 ) : (
-                  <Link to="/dashboard">
-                    <Button size="sm" variant="outline" leftIcon={<LayoutDashboard className="w-3.5 h-3.5" />}>
-                      Dashboard
-                    </Button>
-                  </Link>
+                  <div className="flex items-center gap-1.5">
+                    <Link to="/dashboard">
+                      <Button size="sm" variant="outline" leftIcon={<LayoutDashboard className="w-3.5 h-3.5" />}>
+                        Dashboard
+                      </Button>
+                    </Link>
+                    <Link to="/dashboard/my-posts" title="My Articles & Submissions">
+                      <Button size="sm" variant="ghost" leftIcon={<FileText className="w-3.5 h-3.5 text-brand" />}>
+                        My Posts
+                      </Button>
+                    </Link>
+                  </div>
                 )}
 
                 <Link to="/editor/templates" title="Ready-Made Article Templates">

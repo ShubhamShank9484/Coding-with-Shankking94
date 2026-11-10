@@ -30,7 +30,7 @@ This application is strictly built on open-source tools and free service tiers:
 - [x] **Module 3: Authentication & Access Control** (Admin, Student, Guest permissions)
 - [x] **Module 4: Blogger-Style HTML Editor** (CodeMirror 6, TipTap Compose, Live Preview, DOMPurify, Autosave)
 - [x] **Module 5: Form-Based Editor, Article Templates & Custom Builder** (8 system templates, form editor, 16 block types builder, canvas image cropper & positioning, layout extractor, Supabase RLS)
-- [ ] **Module 6: Content Publishing Workflow** (Draft, Private, Published, Moderation states)
+- [x] **Module 6: Content Management & Publishing Workflow** (PostgreSQL schema, status state machine, IST scheduling, Blogger publishing panel, admin suite /admin/posts, moderation queue /admin/approvals, student submissions /dashboard/my-posts, public reader /learn/:slug, revisions & storage)
 - [ ] **Module 7: Dynamic Learning Hub** (Category taxonomy, languages, CS theory)
 - [ ] **Module 8: Article & Solution Display** (Syntax highlighting, multi-language tabs)
 - [ ] **Module 9: Content Moderation** (Student submission approval/rejection)

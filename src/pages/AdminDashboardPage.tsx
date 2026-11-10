@@ -1,15 +1,25 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Users, FileText, CheckCircle2, AlertTriangle, Key, Terminal, FileCode } from 'lucide-react';
+import { ShieldCheck, Users, FileText, CheckCircle2, AlertTriangle, Key, Terminal, FileCode, Clock } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
 import { Heading } from '@/components/common/Heading';
 import { CodeBlock } from '@/components/common/CodeBlock';
 import { useAuth } from '@/hooks/useAuth';
+import { getPosts } from '@/services/postService';
 
 export const AdminDashboardPage: React.FC = () => {
   const { user, profile } = useAuth();
+  const [totalArticles, setTotalArticles] = useState<number>(0);
+  const [pendingApprovals, setPendingApprovals] = useState<number>(0);
+
+  useEffect(() => {
+    getPosts({ limit: 1000 }).then((res) => {
+      setTotalArticles(res.posts.filter((p) => !p.deleted_at && p.status !== 'trashed').length);
+      setPendingApprovals(res.posts.filter((p) => p.status === 'pending_approval').length);
+    });
+  }, []);
 
   const adminSqlSample = `-- Step 1: Promote an authenticated student to administrator:
 UPDATE public.profiles
@@ -41,10 +51,20 @@ SELECT id, email, role, created_at FROM public.profiles WHERE role = 'admin';`;
           Welcome, <strong className="text-slate-900 dark:text-white">{profile?.fullName || user?.email}</strong>. You have full administrative access to manage educational content, student submissions, taxonomy, and system defaults.
         </p>
 
-        <div className="pt-2">
+        <div className="pt-2 flex flex-wrap items-center gap-3">
+          <Link to="/admin/posts">
+            <Button size="sm" variant="primary" leftIcon={<FileText className="w-4 h-4" />}>
+              Manage Articles ({totalArticles})
+            </Button>
+          </Link>
+          <Link to="/admin/approvals">
+            <Button size="sm" variant="outline" leftIcon={<Clock className="w-4 h-4 text-amber-500" />}>
+              Review Approvals ({pendingApprovals})
+            </Button>
+          </Link>
           <Link to="/editor/html">
-            <Button size="sm" variant="primary" leftIcon={<FileCode className="w-4 h-4" />}>
-              Open HTML &amp; Compose Editor
+            <Button size="sm" variant="ghost" leftIcon={<FileCode className="w-4 h-4 text-brand" />}>
+              HTML Editor
             </Button>
           </Link>
         </div>
@@ -52,31 +72,35 @@ SELECT id, email, role, created_at FROM public.profiles WHERE role = 'admin';`;
 
       {/* Admin KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card variant="default" className="p-5 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Pending Approvals
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center">
-              <AlertTriangle className="w-4 h-4" />
+        <Link to="/admin/approvals">
+          <Card variant="interactive" className="p-5 space-y-2 h-full">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Pending Approvals
+              </span>
+              <div className="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 flex items-center justify-center">
+                <AlertTriangle className="w-4 h-4" />
+              </div>
             </div>
-          </div>
-          <div className="text-2xl font-bold text-slate-900 dark:text-white">0</div>
-          <div className="text-[11px] text-slate-400">Moderation queued in Module 9</div>
-        </Card>
+            <div className="text-2xl font-bold text-slate-900 dark:text-white">{pendingApprovals}</div>
+            <div className="text-[11px] text-amber-600 font-semibold">Moderation Queue Active</div>
+          </Card>
+        </Link>
 
-        <Card variant="default" className="p-5 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Total Articles
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-orange-100 text-brand flex items-center justify-center">
-              <FileText className="w-4 h-4" />
+        <Link to="/admin/posts">
+          <Card variant="interactive" className="p-5 space-y-2 h-full">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Total Articles
+              </span>
+              <div className="w-8 h-8 rounded-lg bg-orange-100 text-brand flex items-center justify-center">
+                <FileText className="w-4 h-4" />
+              </div>
             </div>
-          </div>
-          <div className="text-2xl font-bold text-slate-900 dark:text-white">4+</div>
-          <div className="text-[11px] text-slate-400">Curated foundation posts</div>
-        </Card>
+            <div className="text-2xl font-bold text-slate-900 dark:text-white">{totalArticles}</div>
+            <div className="text-[11px] text-slate-400">Content repository active</div>
+          </Card>
+        </Link>
 
         <Card variant="default" className="p-5 space-y-2">
           <div className="flex items-center justify-between">
