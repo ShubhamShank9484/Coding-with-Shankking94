@@ -1,0 +1,96 @@
+import React from 'react';
+import {
+  Code,
+  Terminal,
+  Cpu,
+  Globe,
+  GitBranch,
+  List,
+  Type,
+  Search,
+  ArrowUpDown,
+  Link2,
+  Layers,
+  ListOrdered,
+  FolderTree,
+  Network,
+  Repeat,
+  Grid,
+  Palette,
+  Atom,
+  Server,
+  Database,
+  Laptop,
+  Table,
+  BookOpen,
+  Box,
+  CheckCircle2,
+  Cloud,
+  Share2,
+  Sparkles,
+  Brain,
+  Eye,
+  MessageSquare,
+  FolderGit2,
+  Folder,
+  FolderLock,
+  CheckSquare,
+  HelpCircle,
+  Award,
+  FileCode,
+  FileCode2,
+} from 'lucide-react';
+
+const ICON_MAP: Record<string, React.ElementType> = {
+  Code,
+  Terminal,
+  Cpu,
+  Globe,
+  GitBranch,
+  List,
+  Type,
+  Search,
+  ArrowUpDown,
+  Link2,
+  Layers,
+  ListOrdered,
+  FolderTree,
+  Network,
+  Repeat,
+  Grid,
+  Palette,
+  Atom,
+  Server,
+  Database,
+  Laptop,
+  Table,
+  BookOpen,
+  Box,
+  CheckCircle2,
+  Cloud,
+  Share2,
+  Sparkles,
+  Brain,
+  Eye,
+  MessageSquare,
+  FolderGit2,
+  Folder,
+  FolderLock,
+  CheckSquare,
+  HelpCircle,
+  Award,
+  FileCode,
+  FileCode2,
+};
+
+interface CategoryIconProps {
+  name?: string | null;
+  className?: string;
+}
+
+export const CategoryIcon: React.FC<CategoryIconProps> = ({ name, className = 'w-5 h-5' }) => {
+  const IconComponent = name && ICON_MAP[name] ? ICON_MAP[name] : BookOpen;
+  return <IconComponent className={className} />;
+};
+
+export const AVAILABLE_CATEGORY_ICONS = Object.keys(ICON_MAP);

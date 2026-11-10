@@ -19,6 +19,11 @@ import { TemplateLibraryPage } from '@/pages/TemplateLibraryPage';
 import { FormEditorPage } from '@/pages/FormEditorPage';
 import { CustomTemplateBuilderPage } from '@/pages/CustomTemplateBuilderPage';
 import { PublicArticlePage } from '@/pages/PublicArticlePage';
+import { LearningHubPage } from '@/pages/LearningHubPage';
+import { CategoryDetailPage } from '@/pages/CategoryDetailPage';
+import { LearningSearchPage } from '@/pages/LearningSearchPage';
+import { TagArticlesPage } from '@/pages/TagArticlesPage';
+import { AdminCategoriesPage } from '@/pages/AdminCategoriesPage';
 import { StudentPostsPage } from '@/pages/StudentPostsPage';
 import { AdminPostsPage } from '@/pages/AdminPostsPage';
 import { AdminApprovalsPage } from '@/pages/AdminApprovalsPage';
@@ -34,17 +39,11 @@ export const App: React.FC = () => {
           <Routes>
             {/* Public Routes */}
             <Route path="/" element={<HomePage />} />
-            <Route
-              path="/learn"
-              element={
-                <PlaceholderPage
-                  title="Dynamic Learning Hub"
-                  moduleNumber={7}
-                  description="Browse articles, study notes, and programming problems across Java, Python, C++, DSA, and Computer Science theory."
-                  icon={<BookOpen className="w-8 h-8" />}
-                />
-              }
-            />
+            <Route path="/learn" element={<LearningHubPage />} />
+            <Route path="/learn/search" element={<LearningSearchPage />} />
+            <Route path="/learn/tags/:tagSlug" element={<TagArticlesPage />} />
+            <Route path="/learn/categories/:categorySlug" element={<CategoryDetailPage />} />
+            <Route path="/learn/categories/:categorySlug/:subcategorySlug" element={<CategoryDetailPage />} />
             <Route path="/learn/:slug" element={<PublicArticlePage />} />
             <Route path="/learn/:category/:slug" element={<PublicArticlePage />} />
             <Route
@@ -193,6 +192,14 @@ export const App: React.FC = () => {
               element={
                 <AdminRoute>
                   <AdminPostsPage />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/categories"
+              element={
+                <AdminRoute>
+                  <AdminCategoriesPage />
                 </AdminRoute>
               }
             />

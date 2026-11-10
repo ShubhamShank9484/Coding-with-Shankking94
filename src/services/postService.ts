@@ -405,6 +405,11 @@ export const getPosts = async (options: PostFilterOptions = {}): Promise<PostLis
   const {
     status = 'all',
     category,
+    categorySlug,
+    subcategory,
+    subcategorySlug,
+    categoryId,
+    subcategoryId,
     authorId,
     tag,
     search,
@@ -412,9 +417,13 @@ export const getPosts = async (options: PostFilterOptions = {}): Promise<PostLis
     limit = 20,
     sortBy = 'created_at',
     sortOrder = 'desc',
+    onlyPublished = false,
   } = options;
 
   let allPosts: PostRecord[] = [];
+
+  // Determine effective status filter
+  const effectiveStatus = onlyPublished ? 'published' : status;
 
   // Attempt database fetch if Supabase configured
   if (shouldUseSupabase()) {
@@ -423,17 +432,24 @@ export const getPosts = async (options: PostFilterOptions = {}): Promise<PostLis
         .from('posts')
         .select('*, author:profiles(id, full_name, email, avatar_url)', { count: 'exact' });
 
-      if (status !== 'all') {
-        if (status === 'trashed') {
+      if (effectiveStatus !== 'all') {
+        if (effectiveStatus === 'trashed') {
           query = query.not('deleted_at', 'is', null);
         } else {
-          query = query.eq('status', status).is('deleted_at', null);
+          query = query.eq('status', effectiveStatus).is('deleted_at', null);
         }
       } else {
         query = query.is('deleted_at', null);
       }
 
+      if (onlyPublished) {
+        query = query.lte('published_at', new Date().toISOString());
+      }
+
+      if (categoryId) query = query.eq('category_id', categoryId);
+      if (subcategoryId) query = query.eq('subcategory_id', subcategoryId);
       if (category) query = query.eq('category', category);
+      if (subcategory) query = query.eq('subcategory', subcategory);
       if (authorId) query = query.eq('author_id', authorId);
       if (tag) query = query.contains('tags', [tag]);
       if (search) {
@@ -476,22 +492,56 @@ export const getPosts = async (options: PostFilterOptions = {}): Promise<PostLis
 
   // Local fallback
   allPosts = getLocalPosts();
+  const now = new Date();
 
   // Apply filters
   let filtered = allPosts.filter((post) => {
-    if (status !== 'all') {
-      if (status === 'trashed') {
+    if (onlyPublished) {
+      if (post.status !== 'published' || post.deleted_at) return false;
+      if (post.published_at && new Date(post.published_at) > now) return false;
+    } else if (effectiveStatus !== 'all') {
+      if (effectiveStatus === 'trashed') {
         if (!post.deleted_at && post.status !== 'trashed') return false;
       } else {
-        if (post.deleted_at || post.status !== status) return false;
+        if (post.deleted_at || post.status !== effectiveStatus) return false;
       }
     } else {
       if (post.deleted_at || post.status === 'trashed') return false;
     }
 
-    if (category && post.category !== category) return false;
+    if (categoryId && post.category_id !== categoryId) return false;
+    if (subcategoryId && post.subcategory_id !== subcategoryId) return false;
+
+    if (category) {
+      const matchCat = post.category.toLowerCase() === category.toLowerCase();
+      if (!matchCat) return false;
+    }
+
+    if (categorySlug) {
+      const matchSlug =
+        post.category.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') ===
+          categorySlug.toLowerCase() ||
+        (categorySlug === 'dsa-algorithms' && post.category.toLowerCase().includes('data structure')) ||
+        (categorySlug === 'programming-languages' && post.category.toLowerCase().includes('java'));
+      if (!matchSlug) return false;
+    }
+
+    if (subcategory) {
+      const matchSub = post.subcategory && post.subcategory.toLowerCase() === subcategory.toLowerCase();
+      if (!matchSub) return false;
+    }
+
+    if (subcategorySlug) {
+      const matchSubSlug =
+        post.subcategory?.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') ===
+          subcategorySlug.toLowerCase() ||
+        (subcategorySlug === 'searching' && (post.subcategory?.toLowerCase().includes('search') || post.title.toLowerCase().includes('binary search'))) ||
+        (subcategorySlug === 'binary-search' && post.title.toLowerCase().includes('binary search'));
+      if (!matchSubSlug) return false;
+    }
+
     if (authorId && post.author_id !== authorId) return false;
-    if (tag && !post.tags.includes(tag)) return false;
+    if (tag && !post.tags.map((t) => t.toLowerCase()).includes(tag.toLowerCase())) return false;
 
     if (search) {
       const q = search.toLowerCase();
@@ -499,7 +549,9 @@ export const getPosts = async (options: PostFilterOptions = {}): Promise<PostLis
       const matchSlug = post.slug.toLowerCase().includes(q);
       const matchExcerpt = (post.excerpt || '').toLowerCase().includes(q);
       const matchTags = post.tags.some((t) => t.toLowerCase().includes(q));
-      if (!matchTitle && !matchSlug && !matchExcerpt && !matchTags) return false;
+      const matchCat = post.category.toLowerCase().includes(q);
+      const matchSub = (post.subcategory || '').toLowerCase().includes(q);
+      if (!matchTitle && !matchSlug && !matchExcerpt && !matchTags && !matchCat && !matchSub) return false;
     }
 
     return true;
@@ -528,6 +580,92 @@ export const getPosts = async (options: PostFilterOptions = {}): Promise<PostLis
     limit,
     totalPages: Math.ceil(total / limit) || 1,
   };
+};
+
+/**
+ * Public Learning Hub: Fetch strictly published articles.
+ */
+export const getPublicPublishedPosts = async (
+  options: Omit<PostFilterOptions, 'onlyPublished' | 'status'> = {}
+): Promise<PostListResponse> => {
+  return getPosts({
+    ...options,
+    onlyPublished: true,
+    status: 'published',
+  });
+};
+
+/**
+ * Public Learning Hub: Popular articles based on genuine database view counts.
+ */
+export const getPopularPosts = async (limit: number = 6): Promise<PostRecord[]> => {
+  const response = await getPublicPublishedPosts({
+    sortBy: 'view_count',
+    sortOrder: 'desc',
+    limit,
+  });
+  return response.posts;
+};
+
+/**
+ * Public Learning Hub: Latest articles sorted by publication timestamp.
+ */
+export const getLatestPosts = async (limit: number = 6): Promise<PostRecord[]> => {
+  const response = await getPublicPublishedPosts({
+    sortBy: 'published_at',
+    sortOrder: 'desc',
+    limit,
+  });
+  return response.posts;
+};
+
+/**
+ * Public Learning Hub: Recently updated published articles.
+ */
+export const getRecentlyUpdatedPosts = async (limit: number = 6): Promise<PostRecord[]> => {
+  const response = await getPublicPublishedPosts({
+    sortBy: 'updated_at',
+    sortOrder: 'desc',
+    limit,
+  });
+  return response.posts;
+};
+
+/**
+ * Public Learning Hub: Related articles for reader recommendation.
+ */
+export const getRelatedPosts = async (
+  currentPostId: string,
+  category: string,
+  _tags: string[] = [],
+  limit: number = 3
+): Promise<PostRecord[]> => {
+  const response = await getPublicPublishedPosts({
+    category,
+    limit: 10,
+  });
+  return response.posts.filter((p) => p.id !== currentPostId).slice(0, limit);
+};
+
+/**
+ * Public Learning Hub: Distinct tags from published posts with counts.
+ */
+export const getAllPublishedTags = async (): Promise<{ tag: string; count: number }[]> => {
+  const response = await getPublicPublishedPosts({ limit: 100 });
+  const tagCounts: Record<string, number> = {};
+
+  response.posts.forEach((post) => {
+    post.tags.forEach((t) => {
+      const normalized = t.trim();
+      if (normalized) {
+        tagCounts[normalized] = (tagCounts[normalized] || 0) + 1;
+      }
+    });
+  });
+
+  return Object.entries(tagCounts)
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count);
 };
 
 export const getPostById = async (id: string): Promise<PostRecord | null> => {

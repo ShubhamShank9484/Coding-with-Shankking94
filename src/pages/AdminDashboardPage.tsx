@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Users, FileText, CheckCircle2, AlertTriangle, Key, Terminal, FileCode, Clock } from 'lucide-react';
+import { ShieldCheck, FileText, CheckCircle2, AlertTriangle, Key, Terminal, FileCode, Clock, FolderTree } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Card } from '@/components/common/Card';
 import { Badge } from '@/components/common/Badge';
@@ -8,17 +8,21 @@ import { Heading } from '@/components/common/Heading';
 import { CodeBlock } from '@/components/common/CodeBlock';
 import { useAuth } from '@/hooks/useAuth';
 import { getPosts } from '@/services/postService';
+import { getCategoryStats } from '@/services/categoryService';
+import { CategoryStats } from '@/types/category';
 
 export const AdminDashboardPage: React.FC = () => {
   const { user, profile } = useAuth();
   const [totalArticles, setTotalArticles] = useState<number>(0);
   const [pendingApprovals, setPendingApprovals] = useState<number>(0);
+  const [categoryStats, setCategoryStats] = useState<CategoryStats | null>(null);
 
   useEffect(() => {
     getPosts({ limit: 1000 }).then((res) => {
       setTotalArticles(res.posts.filter((p) => !p.deleted_at && p.status !== 'trashed').length);
       setPendingApprovals(res.posts.filter((p) => p.status === 'pending_approval').length);
     });
+    getCategoryStats().then(setCategoryStats);
   }, []);
 
   const adminSqlSample = `-- Step 1: Promote an authenticated student to administrator:
@@ -62,6 +66,11 @@ SELECT id, email, role, created_at FROM public.profiles WHERE role = 'admin';`;
               Review Approvals ({pendingApprovals})
             </Button>
           </Link>
+          <Link to="/admin/categories">
+            <Button size="sm" variant="outline" leftIcon={<FolderTree className="w-4 h-4 text-brand" />}>
+              Manage Categories ({categoryStats ? categoryStats.totalCategories : '8'})
+            </Button>
+          </Link>
           <Link to="/editor/html">
             <Button size="sm" variant="ghost" leftIcon={<FileCode className="w-4 h-4 text-brand" />}>
               HTML Editor
@@ -102,18 +111,24 @@ SELECT id, email, role, created_at FROM public.profiles WHERE role = 'admin';`;
           </Card>
         </Link>
 
-        <Card variant="default" className="p-5 space-y-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Registered Students
-            </span>
-            <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
-              <Users className="w-4 h-4" />
+        <Link to="/admin/categories">
+          <Card variant="interactive" className="p-5 space-y-2 h-full">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+                Categories &amp; Topics
+              </span>
+              <div className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center">
+                <FolderTree className="w-4 h-4" />
+              </div>
             </div>
-          </div>
-          <div className="text-2xl font-bold text-slate-900 dark:text-white">1+</div>
-          <div className="text-[11px] text-slate-400">Supabase Auth active</div>
-        </Card>
+            <div className="text-2xl font-bold text-slate-900 dark:text-white font-mono">
+              {categoryStats ? categoryStats.totalCategories : 8}
+            </div>
+            <div className="text-[11px] text-emerald-600 font-semibold">
+              {categoryStats ? `${categoryStats.totalSubcategories} subcategories` : 'Active Taxonomy'}
+            </div>
+          </Card>
+        </Link>
 
         <Card variant="default" className="p-5 space-y-2">
           <div className="flex items-center justify-between">

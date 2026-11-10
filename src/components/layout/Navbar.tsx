@@ -22,6 +22,7 @@ import {
   LayoutTemplate,
   FileEdit,
   FileText,
+  FolderTree,
 } from 'lucide-react';
 import { siteConfig } from '@/config/site';
 import { Button } from '@/components/common/Button';
@@ -150,6 +151,11 @@ export const Navbar: React.FC = () => {
                     <Link to="/admin/posts" title="Manage All Articles & Status">
                       <Button size="sm" variant="outline" leftIcon={<FileText className="w-3.5 h-3.5 text-brand" />}>
                         <span className="hidden xl:inline">Manage </span>Posts
+                      </Button>
+                    </Link>
+                    <Link to="/admin/categories" title="Manage Taxonomy & Categories">
+                      <Button size="sm" variant="ghost" leftIcon={<FolderTree className="w-3.5 h-3.5 text-brand" />}>
+                        <span className="hidden xl:inline">Manage </span>Categories
                       </Button>
                     </Link>
                   </div>
@@ -290,13 +296,22 @@ export const Navbar: React.FC = () => {
                   )}
                 </div>
                 {isAdmin && (
-                  <Link
-                    to="/admin"
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-brand font-semibold hover:bg-brand-light/50"
-                  >
-                    <ShieldCheck className="w-5 h-5 text-brand" />
-                    <span>Admin Dashboard</span>
-                  </Link>
+                  <>
+                    <Link
+                      to="/admin"
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-brand font-semibold hover:bg-brand-light/50"
+                    >
+                      <ShieldCheck className="w-5 h-5 text-brand" />
+                      <span>Admin Dashboard</span>
+                    </Link>
+                    <Link
+                      to="/admin/categories"
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                    >
+                      <FolderTree className="w-5 h-5 text-brand" />
+                      <span>Category Taxonomy</span>
+                    </Link>
+                  </>
                 )}
                 <Link
                   to="/editor/templates"

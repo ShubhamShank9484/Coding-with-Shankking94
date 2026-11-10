@@ -134,3 +134,4 @@ export interface LocalDraft {
 
 export * from './template';
 export * from './post';
+export * from './category';

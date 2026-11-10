@@ -30,6 +30,8 @@ export interface PostRecord {
   excerpt?: string | null;
   category: string;
   subcategory?: string | null;
+  category_id?: string | null;
+  subcategory_id?: string | null;
   tags: string[];
   featured_image_url?: string | null;
   featured_image_alt?: string | null;
@@ -111,6 +113,11 @@ export interface PublishingSettings {
 export interface PostFilterOptions {
   status?: PostStatus | 'all';
   category?: string;
+  categorySlug?: string;
+  subcategory?: string;
+  subcategorySlug?: string;
+  categoryId?: string;
+  subcategoryId?: string;
   authorId?: string;
   tag?: string;
   search?: string;
@@ -118,6 +125,7 @@ export interface PostFilterOptions {
   limit?: number;
   sortBy?: 'created_at' | 'updated_at' | 'published_at' | 'scheduled_at' | 'view_count' | 'title';
   sortOrder?: 'asc' | 'desc';
+  onlyPublished?: boolean;
 }
 
 export interface PostListResponse {

@@ -55,29 +55,32 @@ CREATE TABLE profiles (
 );
 ```
 
-### 2.2 `categories` & `subcategories`
-Dynamic taxonomy managed by admin.
+### 2.2 `categories` (Module 7 Taxonomy Engine)
+Self-referential two-level taxonomy managed by admin (root categories have `parent_id IS NULL`; subcategories reference parent via `parent_id`).
 ```sql
-CREATE TABLE categories (
+CREATE TABLE IF NOT EXISTS public.categories (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    name TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL,
     slug TEXT NOT NULL UNIQUE,
     description TEXT,
-    icon TEXT,
-    sort_order INT DEFAULT 0,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    parent_id UUID REFERENCES public.categories(id) ON DELETE CASCADE,
+    icon TEXT DEFAULT 'Folder',
+    color TEXT DEFAULT '#f97316',
+    order_index INTEGER DEFAULT 0,
+    created_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT TIMEZONE('utc', NOW()) NOT NULL
 );
 
-CREATE TABLE subcategories (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    category_id UUID NOT NULL REFERENCES categories(id) ON DELETE CASCADE,
-    name TEXT NOT NULL,
-    slug TEXT NOT NULL,
-    description TEXT,
-    sort_order INT DEFAULT 0,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE(category_id, slug)
-);
+-- RLS: Public read, Admin write
+ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Public categories are viewable by everyone" ON public.categories FOR SELECT USING (true);
+CREATE POLICY "Admins can insert categories" ON public.categories FOR INSERT TO authenticated
+    WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'admin'));
+CREATE POLICY "Admins can update categories" ON public.categories FOR UPDATE TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'admin'))
+    WITH CHECK (EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'admin'));
+CREATE POLICY "Admins can delete categories" ON public.categories FOR DELETE TO authenticated
+    USING (EXISTS (SELECT 1 FROM public.profiles WHERE profiles.id = auth.uid() AND profiles.role = 'admin'));
 ```
 
 ### 2.3 `posts`, `post_revisions` & `article_activity_logs` (Module 6)

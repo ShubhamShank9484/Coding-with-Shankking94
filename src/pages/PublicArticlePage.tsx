@@ -21,6 +21,7 @@ import { Heading } from '@/components/common/Heading';
 import { PostRecord } from '@/types/post';
 import { getPostBySlug, getPosts, formatIstDisplay } from '@/services/postService';
 import { useAuth } from '@/hooks/useAuth';
+import { Breadcrumbs } from '@/components/learn/Breadcrumbs';
 
 export const PublicArticlePage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -131,17 +132,33 @@ export const PublicArticlePage: React.FC = () => {
         </div>
       )}
 
-      {/* Navigation & Category Breadcrumb */}
-      <div className="flex items-center justify-between text-xs text-slate-500">
-        <Link
-          to="/"
-          className="flex items-center gap-1.5 font-semibold text-slate-600 dark:text-slate-400 hover:text-brand transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Home</span>
-        </Link>
+      {/* Navigation & Category Breadcrumbs */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-slate-500">
+        <Breadcrumbs
+          items={[
+            { label: 'Learn', href: '/learn' },
+            {
+              label: post.category,
+              href: `/learn/categories/${post.category.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`,
+            },
+            ...(post.subcategory
+              ? [
+                  {
+                    label: post.subcategory,
+                    href: `/learn/categories/${post.category
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]+/g, '-')
+                      .replace(/(^-|-$)/g, '')}/${post.subcategory
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]+/g, '-')
+                      .replace(/(^-|-$)/g, '')}`,
+                  },
+                ]
+              : []),
+          ]}
+        />
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 self-end sm:self-auto">
           {isAuthorOrAdmin && (
             <Link
               to={post.editor_type === 'form' ? `/editor/form?id=${post.id}` : `/editor/html?id=${post.id}`}
@@ -166,10 +183,15 @@ export const PublicArticlePage: React.FC = () => {
       {/* Article Header */}
       <header className="space-y-4 border-b border-slate-200 dark:border-slate-800 pb-6">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="brand" size="md">
-            <Folder className="w-3 h-3 mr-1" />
-            {post.category}
-          </Badge>
+          <Link
+            to={`/learn/categories/${post.category.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')}`}
+            className="hover:opacity-90 transition-opacity"
+          >
+            <Badge variant="brand" size="md">
+              <Folder className="w-3 h-3 mr-1" />
+              {post.category}
+            </Badge>
+          </Link>
           {post.subcategory && (
             <Badge variant="neutral" size="sm">
               {post.subcategory}

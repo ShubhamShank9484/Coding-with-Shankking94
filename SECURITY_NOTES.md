@@ -93,3 +93,20 @@
   - Strict MIME whitelist: `image/jpeg`, `image/png`, `image/webp`, `image/gif`, `image/svg+xml`.
   - `article-drafts` bucket is private; only author and admin have read/write access.
   - `article-public` bucket is public-read, with uploads restricted to authenticated users.
+
+---
+
+## 9. Dynamic Learning Hub & Category Management Security (Module 7)
+
+- **Taxonomy Access Separation:**
+  - `public.categories` is publicly readable by all roles (`anon`, `authenticated`), enabling visitors and search engines to explore educational domains.
+  - All write operations (`INSERT`, `UPDATE`, `DELETE`) are strictly locked to users with `role = 'admin'` verified against `public.profiles`.
+  - Student accounts attempting category mutations via direct PostgREST calls are rejected by PostgreSQL RLS.
+- **Relational Integrity & Safe Deletions:**
+  - `public.posts.category_id` and `public.posts.subcategory_id` are configured with `ON DELETE SET NULL`. Deleting a category never deletes or corrupts linked articles.
+  - Category tree deletion cascades (`ON DELETE CASCADE`) cleanly from parent domain to child subcategories.
+  - Admin UI enforces pre-deletion impact analysis, calculating linked article counts and child dependencies before deletion confirmation.
+- **Strict Content Visibility in Discovery Routes:**
+  - Learning Hub (`/learn`), Category Pages (`/learn/categories/:slug`), Search (`/learn/search`), and Tag Hubs (`/learn/tags/:slug`) strictly filter posts using `status = 'published' AND deleted_at IS NULL AND published_at <= NOW()`.
+  - Under no circumstances are drafts, private notes, rejected articles, or future-scheduled posts leaked to guest visitors.
+

@@ -113,7 +113,28 @@ flowchart TD
   - **Activity Audit Trail (`public.article_activity_logs`):** Immutable log of all article transitions.
   - **Supabase Storage Subsystem:** Dedicated `article-public` and `article-drafts` buckets with 5MB validation, image MIME whitelist, and local Data-URL fallback.
 
-### 4.3 Shankking AI Learning Agent Orchestration
+### 4.5 Dynamic Learning Hub & Category Management Subsystem (Module 7 Completed)
+- **Hierarchical Taxonomy Model (`public.categories`):**
+  - Two-level taxonomy supporting root programming domains and nested curriculum subcategories through self-referential `parent_id`.
+  - Configurable attributes: unique slugs, names, descriptions, dynamic Lucide icons (`Binary`, `Coffee`, `Cpu`, `Globe`, `Database`, `Server`, `Network`, `Sparkles`), color hex accents, and display order indices.
+  - Foreign key integration with `public.posts.category_id` and `public.posts.subcategory_id` with `ON DELETE SET NULL` safety.
+- **Admin Category Management (`/admin/categories`):**
+  - Interactive hierarchical tree view with parent expansion and nested subcategory listing.
+  - Dynamic sort ordering with instant up/down reordering.
+  - Interactive modal dialog for creating/editing categories and subcategories with live real-time card preview and icon picker.
+  - Deletion impact analyzer: calculates linked published articles and child dependencies before prompting confirmation.
+- **Public Learning Discovery Suite:**
+  - **Learning Hub Home (`/learn`):** Hero search bar with instant query redirect, featured domain cards, latest published articles, popular & trending posts ranked by actual views, explore by domain grid, and recently updated curriculum feed.
+  - **Category Detail Page (`/learn/categories/:categorySlug`):** Dedicated domain curriculum hub with subcategory tabs, search within category, tag filtering pills, sorting, and grid/list view toggle.
+  - **Subcategory Detail Page (`/learn/categories/:categorySlug/:subcategorySlug`):** Deep nested topic page with hierarchical breadcrumbs and curated article listing.
+  - **Dedicated Search Page (`/learn/search`):** Real-time debounced search (300ms) across titles, excerpts, HTML content, and tags, with category filtering.
+  - **Tag Discovery Page (`/learn/tags/:tagSlug`):** Tag-based curation hub with related tags cloud.
+  - **Reader Integration:** Navigational breadcrumb trail in `PublicArticlePage` connecting directly to category and subcategory hubs.
+- **Resilient Hybrid Architecture (100% Free Tier):**
+  - Automatic Supabase PostgREST synchronization with 2500ms timeout protection.
+  - Zero-latency local fallback cache loaded from curated seeds when offline or during test harness executions.
+
+### 4.6 Shankking AI Learning Agent Orchestration
 - **Input Channels:**
   1. Photo / Document Upload (JPG, PNG, WEBP) -> processed via Gemini Vision API.
   2. Direct Text Input (rich notes, formulas, concepts) -> chunked and validated.
