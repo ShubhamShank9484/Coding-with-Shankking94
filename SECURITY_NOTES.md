@@ -126,4 +126,24 @@
   - The handoff payload is immediately deleted upon consumption in `/compiler`, preventing code leakage to subsequent users on shared devices.
   - Local workspace persistence is strictly scoped per authenticated user ID or an isolated guest key (`shankking94_compiler_ws_guest`).
 
+---
+
+## 11. Content Moderation, Reviewer Privacy & Reporting Defense (Module 9)
+
+- **Internal Admin Comment Confidentiality (`is_admin_private`):**
+  - Admins can record private editorial observations, plagiarism suspicions, or internal policy notes by flagging comments with `is_admin_private = true`.
+  - Database-level RLS policy on `public.post_review_comments` strictly restricts rows with `is_admin_private = true` to `role = 'admin'`.
+  - Even if a student inspects network responses or executes raw Supabase queries, private admin notes are never returned by PostgreSQL.
+- **Author Isolation & Review Status Integrity:**
+  - Authors can only view review sessions and public review comments associated with their own posts (`posts.author_id = auth.uid()`).
+  - Authors cannot forge approval or bypass moderation; the `review_status` on `public.posts` and `decision` on `public.post_reviews` are protected by check constraints and admin-only update policies.
+  - When an admin executes "Request Changes", the post status transitions to `'changes_requested'`, safely unlocking the article for author edits without granting unauthorized publishing rights.
+- **Abuse & Spam Prevention on Public Article Reports:**
+  - Article reporting requires authentication (verified student or admin profile) to prevent automated anonymous reporting flooding.
+  - Duplicate report protection: `reportArticle()` checks for existing pending reports from the same user for the same post before accepting a new submission.
+  - Public report queue (`/admin/moderation?tab=reported`) is strictly isolated behind `AdminRoute` and Supabase RLS admin policies.
+- **Safe HTML Preview in Moderation Hub:**
+  - The Article Review page renders student-submitted HTML through the isolated `DOMPurify` sanitizer, preserving Blogger highlight classes (`.highlight`, `.highlight-green`, etc.) while stripping all `<script>`, `<iframe>`, and malicious event attributes.
+
+
 

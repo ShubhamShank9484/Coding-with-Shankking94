@@ -28,6 +28,9 @@ import { CompilerPage } from '@/pages/CompilerPage';
 import { StudentPostsPage } from '@/pages/StudentPostsPage';
 import { AdminPostsPage } from '@/pages/AdminPostsPage';
 import { AdminApprovalsPage } from '@/pages/AdminApprovalsPage';
+import { AdminModerationDashboardPage } from '@/pages/AdminModerationDashboardPage';
+import { AdminArticleReviewPage } from '@/pages/AdminArticleReviewPage';
+import { StudentSubmissionsDashboardPage } from '@/pages/StudentSubmissionsDashboardPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminRoute } from '@/components/auth/AdminRoute';
 import { BookOpen, Sparkles, CheckSquare, FolderGit2, Bookmark } from 'lucide-react';
@@ -156,6 +159,22 @@ export const App: React.FC = () => {
               }
             />
             <Route
+              path="/dashboard/submissions"
+              element={
+                <ProtectedRoute>
+                  <StudentSubmissionsDashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/dashboard/submissions/:postId"
+              element={
+                <ProtectedRoute>
+                  <StudentSubmissionsDashboardPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/my-saved-questions"
               element={
                 <ProtectedRoute>
@@ -183,6 +202,30 @@ export const App: React.FC = () => {
               element={
                 <AdminRoute>
                   <AdminPostsPage />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/moderation"
+              element={
+                <AdminRoute>
+                  <AdminModerationDashboardPage />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/moderation/reports"
+              element={
+                <AdminRoute>
+                  <AdminModerationDashboardPage />
+                </AdminRoute>
+              }
+            />
+            <Route
+              path="/admin/moderation/:postId"
+              element={
+                <AdminRoute>
+                  <AdminArticleReviewPage />
                 </AdminRoute>
               }
             />

@@ -15,6 +15,7 @@ export type PostStatus =
   | 'draft'
   | 'private'
   | 'pending_approval'
+  | 'changes_requested'
   | 'rejected'
   | 'scheduled'
   | 'published'
@@ -136,3 +137,4 @@ export * from './template';
 export * from './post';
 export * from './category';
 export * from './compiler';
+export * from './moderation';

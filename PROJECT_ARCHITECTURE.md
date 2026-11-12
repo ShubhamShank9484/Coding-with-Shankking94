@@ -152,7 +152,50 @@ flowchart TD
   - Strict outbound targetOrigin `'https://onecompiler.com'` (wildcards forbidden).
   - Strict inbound event validation checking `event.origin === 'https://onecompiler.com'` and `event.source === iframe.contentWindow`.
 
-### 4.7 Shankking AI Learning Agent Orchestration
+### 4.7 Advanced Admin Moderation & Content Review Subsystem (Module 9 Completed)
+- **Admin Moderation Command Center (`/admin/moderation`):**
+  - Centralized 7-tab workflow lifecycle: Pending Review, In Review, Changes Requested, Approved, Rejected, Reported Articles, and Review History.
+  - Live KPI summary metrics computing submission counts, queue bottlenecks, approval rates, and pending community flags.
+  - Granular filtering across category taxonomy, search query by title/slug/author, and ascending/descending timestamp sorting.
+- **Dedicated Article Review & Inspection Hub (`/admin/moderation/:postId`):**
+  - High-fidelity safe Blogger preview rendering `<style>` blocks and custom CSS classes (`.highlight`, `.highlight-green`, etc.) with zero style bleed.
+  - Post metadata inspector displaying author profile, word count, reading time, category breadcrumbs, and publication targets.
+  - Revision diff engine toggle displaying side-by-side or inline line changes.
+  - Four definitive editorial decision pathways:
+    1. *Approve*: Admin selects immediate live publication (`status: 'published'`) or keeps as approved unpublished draft (`status: 'approved'`).
+    2. *Request Changes*: Mandatory actionable feedback recorded, article unlocks for student editing (`status: 'changes_requested'`), activity logged.
+    3. *Reject*: Documented rejection rationale, post marked `rejected`, historical revisions preserved.
+    4. *Return to Review*: Reverts article to `in_review` for further moderation inquiry.
+- **Zero-Dependency Revision Diff Engine (`src/utils/diffUtils.ts`):**
+  - Pure TypeScript Longest Common Subsequence (LCS) line-by-line diff algorithm operating with zero external paid APIs or large bundles.
+  - Unified inline view and Split side-by-side view with addition/deletion token counts.
+  - Preserves exact code indentation, whitespace, and formatting for Java, Python, C++, and HTML.
+  - Non-destructive revision restore action empowering admins to roll back to any historical snapshot.
+- **16-Point Editorial Quality Checklist (`src/components/moderation/ReviewChecklistCard.tsx`):**
+  - Standardized quality assessment across 4 categories:
+    1. *Article Structure* (Clear title, descriptive excerpt, introduction, progressive depth, logical conclusion).
+    2. *Code Quality* (Syntax highlighted, complete runnable examples, variable naming, complexity analysis).
+    3. *Media & Layout* (Quality screenshots, alt text, responsive code blocks, clean formatting).
+    4. *Content Safety* (Originality, no harmful content, working external links, correct categorization).
+  - Real-time progress bar calculation and completion percentage indicator.
+- **Section-Anchored Threaded Comments (`src/components/moderation/ReviewCommentsThread.tsx`):**
+  - Anchors discussion items to article sections (General, Intro, Code, Complexity, Conclusion).
+  - Admin-only internal note toggle (`is_admin_private`) securely hiding confidential moderation discussions from students via PostgreSQL RLS.
+  - Student reply capability enabling collaborative feedback resolution.
+- **Student Submissions Dashboard (`/dashboard/submissions` & `/dashboard/submissions/:postId`):**
+  - Student portal tracking personal submission statuses (`pending_approval`, `in_review`, `changes_requested`, `approved`, `rejected`).
+  - Highlights reviewer feedback, requested changes, and comment threads.
+  - Direct deep-links to Form or HTML editors to perform requested corrections, and one-click resubmission modal.
+- **Public Community Article Reporting (`/learn/:slug`):**
+  - Standardized "Report" action button on all public educational articles.
+  - Modal offering 7 violation categories (incorrect info, broken code, broken links, spam, copyright, inappropriate, other).
+  - Guest authentication guard prompting sign-in, with duplicate report prevention per user/post.
+  - Admin report queue supporting investigation, resolution, and dismissal workflows.
+- **In-App Notifications Bell:**
+  - Real-time bell notification widget in the navigation header with unread badge counter.
+  - Direct navigation links to relevant submission review pages or articles upon interaction.
+
+### 4.8 Shankking AI Learning Agent Orchestration
 - **Input Channels:**
   1. Photo / Document Upload (JPG, PNG, WEBP) -> processed via Gemini Vision API.
   2. Direct Text Input (rich notes, formulas, concepts) -> chunked and validated.

@@ -115,9 +115,14 @@ export const DashboardPage: React.FC = () => {
         </p>
 
         <div className="pt-2 flex flex-wrap items-center gap-3">
-          <Link to="/dashboard/my-posts">
+          <Link to="/dashboard/submissions">
             <Button size="sm" variant="primary" leftIcon={<FileText className="w-4 h-4" />}>
-              My Articles {pendingCount > 0 ? `(${articleCount} • ${pendingCount} in review)` : `(${articleCount})`}
+              Submissions &amp; Review {pendingCount > 0 ? `(${articleCount} • ${pendingCount} in review)` : `(${articleCount})`}
+            </Button>
+          </Link>
+          <Link to="/dashboard/my-posts">
+            <Button size="sm" variant="outline" leftIcon={<FileText className="w-4 h-4 text-brand" />}>
+              My Articles
             </Button>
           </Link>
           <Link to="/practice">

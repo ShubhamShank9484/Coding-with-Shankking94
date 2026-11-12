@@ -336,4 +336,110 @@ CREATE POLICY "Users update own article templates" ON public.article_templates
 
 CREATE POLICY "Users delete own article templates" ON public.article_templates
     FOR DELETE USING (auth.uid() = owner_id AND visibility = 'private');
+
+---
+
+## 3. Module 9: Advanced Content Moderation Tables
+
+Migration: `supabase/migrations/20261107000007_create_advanced_moderation.sql`
+
+### 3.1 `post_reviews`
+Records formal editorial moderation review sessions by administrators.
+```sql
+CREATE TABLE public.post_reviews (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    post_id UUID NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE,
+    reviewer_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE RESTRICT,
+    decision TEXT NOT NULL CHECK (decision IN ('in_review', 'approved', 'changes_requested', 'rejected')),
+    feedback TEXT,
+    internal_notes TEXT,
+    submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    decided_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```
+
+### 3.2 `post_review_comments`
+Section-anchored discussion threads between admins and student authors.
+```sql
+CREATE TABLE public.post_review_comments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    post_id UUID NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE,
+    review_id UUID REFERENCES public.post_reviews(id) ON DELETE CASCADE,
+    author_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    section_key TEXT NOT NULL DEFAULT 'general',
+    comment_text TEXT NOT NULL,
+    is_admin_private BOOLEAN NOT NULL DEFAULT false,
+    resolved BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```
+
+### 3.3 `post_review_checklist`
+16-point editorial quality assessment stored per review.
+```sql
+CREATE TABLE public.post_review_checklist (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    review_id UUID NOT NULL REFERENCES public.post_reviews(id) ON DELETE CASCADE,
+    post_id UUID NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE,
+    category TEXT NOT NULL CHECK (category IN ('structure', 'code_quality', 'media_layout', 'safety')),
+    item_key TEXT NOT NULL,
+    item_label TEXT NOT NULL,
+    passed BOOLEAN NOT NULL DEFAULT false,
+    notes TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (review_id, item_key)
+);
+```
+
+### 3.4 `article_reports`
+User and guest reported article flags with duplicate protection.
+```sql
+CREATE TABLE public.article_reports (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    post_id UUID NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE,
+    reporter_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    reporter_email TEXT,
+    reason TEXT NOT NULL CHECK (reason IN (
+        'incorrect_info', 'broken_code', 'broken_links', 
+        'spam', 'copyright', 'inappropriate', 'other'
+    )),
+    description TEXT,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'investigating', 'resolved', 'dismissed')),
+    admin_notes TEXT,
+    resolved_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    resolved_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```
+
+### 3.5 `in_app_notifications`
+In-app notification system delivered to users and moderators.
+```sql
+CREATE TABLE public.in_app_notifications (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+    type TEXT NOT NULL CHECK (type IN (
+        'review_approved', 'changes_requested', 'review_rejected', 
+        'new_comment', 'submission_received', 'article_reported'
+    )),
+    title TEXT NOT NULL,
+    message TEXT NOT NULL,
+    link_url TEXT,
+    is_read BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+```
+
+### 3.6 Module 9 RLS Security Policies
+- **`post_reviews`**: Admins have full access. Authors can SELECT reviews associated with their own posts.
+- **`post_review_comments`**: Admins can ALL. Authors can SELECT comments where `is_admin_private = false` and INSERT replies. Authors CANNOT read comments with `is_admin_private = true`.
+- **`post_review_checklist`**: Admins can ALL. Authors can SELECT checklist items of their own posts.
+- **`article_reports`**: Authenticated users can INSERT reports. Admins can SELECT, UPDATE, DELETE all reports.
+- **`in_app_notifications`**: Users can SELECT and UPDATE (`is_read`) only their own notifications (`auth.uid() = user_id`).
+```
 ```

@@ -7,6 +7,7 @@ export type PostStatus =
   | 'draft'
   | 'private'
   | 'pending_approval'
+  | 'changes_requested'
   | 'rejected'
   | 'scheduled'
   | 'published'
@@ -48,6 +49,8 @@ export interface PostRecord {
   rejection_reason?: string | null;
   approved_by?: string | null;
   approved_at?: string | null;
+  review_status?: string | null;
+  latest_review_id?: string | null;
   view_count: number;
   created_at: string;
   updated_at: string;
@@ -85,6 +88,12 @@ export interface ArticleActivityLog {
     | 'restored'
     | 'auto_published'
     | 'revision_restored'
+    | 'review_started'
+    | 'changes_requested'
+    | 'review_comment_added'
+    | 'report_submitted'
+    | 'report_resolved'
+    | 'report_dismissed'
     | 'deleted_permanently';
   notes?: string | null;
   created_at: string;

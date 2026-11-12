@@ -61,9 +61,9 @@ SELECT id, email, role, created_at FROM public.profiles WHERE role = 'admin';`;
               Manage Articles ({totalArticles})
             </Button>
           </Link>
-          <Link to="/admin/approvals">
+          <Link to="/admin/moderation">
             <Button size="sm" variant="outline" leftIcon={<Clock className="w-4 h-4 text-amber-500" />}>
-              Review Approvals ({pendingApprovals})
+              Moderation Queue ({pendingApprovals})
             </Button>
           </Link>
           <Link to="/admin/categories">
@@ -81,7 +81,7 @@ SELECT id, email, role, created_at FROM public.profiles WHERE role = 'admin';`;
 
       {/* Admin KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <Link to="/admin/approvals">
+        <Link to="/admin/moderation">
           <Card variant="interactive" className="p-5 space-y-2 h-full">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">

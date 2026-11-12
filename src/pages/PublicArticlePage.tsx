@@ -14,6 +14,7 @@ import {
   Edit3,
   ShieldCheck,
   AlertTriangle,
+  Flag,
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { Badge } from '@/components/common/Badge';
@@ -23,6 +24,7 @@ import { getPostBySlug, getPosts, formatIstDisplay } from '@/services/postServic
 import { useAuth } from '@/hooks/useAuth';
 import { Breadcrumbs } from '@/components/learn/Breadcrumbs';
 import { ArticleContentWithCompiler } from '@/components/article/ArticleContentWithCompiler';
+import { ReportArticleModal } from '@/components/article/ReportArticleModal';
 
 export const PublicArticlePage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -36,6 +38,7 @@ export const PublicArticlePage: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [notFound, setNotFound] = useState<boolean>(false);
   const [copiedLink, setCopiedLink] = useState<boolean>(false);
+  const [showReportModal, setShowReportModal] = useState<boolean>(false);
 
   useEffect(() => {
     if (!slug) return;
@@ -178,6 +181,16 @@ export const PublicArticlePage: React.FC = () => {
           >
             {copiedLink ? 'Link Copied!' : 'Share'}
           </Button>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setShowReportModal(true)}
+            leftIcon={<Flag className="w-3.5 h-3.5 text-rose-500" />}
+            className="text-slate-500 hover:text-rose-600"
+          >
+            Report
+          </Button>
         </div>
       </div>
 
@@ -305,6 +318,13 @@ export const PublicArticlePage: React.FC = () => {
           </div>
         </div>
       )}
+      {/* Report Modal */}
+      <ReportArticleModal
+        isOpen={showReportModal}
+        onClose={() => setShowReportModal(false)}
+        postId={post.id}
+        articleTitle={post.title}
+      />
     </article>
   );
 };
