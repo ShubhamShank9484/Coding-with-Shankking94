@@ -77,7 +77,7 @@ export const Navbar: React.FC = () => {
           </Link>
 
           {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-1 lg:gap-2">
+          <nav className="hidden lg:flex items-center gap-1 lg:gap-2">
             {navLinks.map((item) => {
               const Icon = item.icon;
               const isActive = location.pathname === item.href;
@@ -148,12 +148,12 @@ export const Navbar: React.FC = () => {
                         <span>Admin</span>
                       </Badge>
                     </Link>
-                    <Link to="/admin/posts" title="Manage All Articles & Status">
+                    <Link to="/admin/posts" className="hidden lg:inline-flex" title="Manage All Articles & Status">
                       <Button size="sm" variant="outline" leftIcon={<FileText className="w-3.5 h-3.5 text-brand" />}>
                         <span className="hidden xl:inline">Manage </span>Posts
                       </Button>
                     </Link>
-                    <Link to="/admin/categories" title="Manage Taxonomy & Categories">
+                    <Link to="/admin/categories" className="hidden lg:inline-flex" title="Manage Taxonomy & Categories">
                       <Button size="sm" variant="ghost" leftIcon={<FolderTree className="w-3.5 h-3.5 text-brand" />}>
                         <span className="hidden xl:inline">Manage </span>Categories
                       </Button>
@@ -232,7 +232,7 @@ export const Navbar: React.FC = () => {
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label="Toggle Mobile Menu"
-              className="md:hidden p-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="lg:hidden p-2 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -242,7 +242,7 @@ export const Navbar: React.FC = () => {
 
       {/* Mobile Drawer Navigation */}
       {isMobileMenuOpen && (
-        <div className="md:hidden border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-2 pb-5 space-y-2 animate-in slide-in-from-top duration-200">
+        <div className="lg:hidden border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-4 pt-2 pb-5 space-y-2 animate-in slide-in-from-top duration-200">
           <div className="text-xs font-semibold uppercase tracking-wider text-slate-400 px-3 pt-2">
             Navigation
           </div>

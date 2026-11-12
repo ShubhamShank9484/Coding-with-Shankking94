@@ -134,7 +134,25 @@ flowchart TD
   - Automatic Supabase PostgREST synchronization with 2500ms timeout protection.
   - Zero-latency local fallback cache loaded from curated seeds when offline or during test harness executions.
 
-### 4.6 Shankking AI Learning Agent Orchestration
+### 4.6 Online Compiler Subsystem (Module 8 Completed)
+- **OneCompiler Free Embed Architecture:**
+  - Zero-cost sandboxed execution using official OneCompiler iframe embed (`https://onecompiler.com/embed/<language>`).
+  - No paid APIs, no API tokens in frontend, no self-hosted compiler backend.
+  - Centrally defined language mapping (`src/config/compilerLanguages.ts`) supporting 12 featured languages (Java, Python, C, C++, JavaScript, TypeScript, C#, PHP, Go, Rust, SQL, HTML/CSS) and 150+ searchable environments.
+  - Query parameters for `theme=dark|light`, `listenToEvents=true`, `codeChangeEvent=true`, and customized UI controls while keeping Run, STDIN, and Result fully accessible.
+- **Dedicated Online Compiler Workspace (`/compiler`):**
+  - Full-featured coding environment with language selector, reset to starter template, code copy, workspace clearing, fullscreen toggle, and help modal.
+  - Safe sessionStorage handoff consuming code snippets transferred from articles without modifying original posts.
+  - LocalStorage temporary workspace persistence scoped to user ID / guest.
+- **Inline Compiler & Reusable CodeBlock Component:**
+  - `CodeBlockWithCompiler` provides language badge, file name, copy code (preserves indentation, omits line numbers), and expandable inline OneCompiler drawer.
+  - `ArticleContentWithCompiler` enhances `<pre><code class="language-...">` blocks in published articles while preserving 100% of custom Blogger CSS styles (`.highlight`, `<style>`).
+  - Prepared for future Module 13 MCQ integration with `questionContext` and `isExecutable` props.
+- **Security & postMessage Protocol:**
+  - Strict outbound targetOrigin `'https://onecompiler.com'` (wildcards forbidden).
+  - Strict inbound event validation checking `event.origin === 'https://onecompiler.com'` and `event.source === iframe.contentWindow`.
+
+### 4.7 Shankking AI Learning Agent Orchestration
 - **Input Channels:**
   1. Photo / Document Upload (JPG, PNG, WEBP) -> processed via Gemini Vision API.
   2. Direct Text Input (rich notes, formulas, concepts) -> chunked and validated.

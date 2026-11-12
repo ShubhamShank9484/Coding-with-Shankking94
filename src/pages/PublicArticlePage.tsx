@@ -22,6 +22,7 @@ import { PostRecord } from '@/types/post';
 import { getPostBySlug, getPosts, formatIstDisplay } from '@/services/postService';
 import { useAuth } from '@/hooks/useAuth';
 import { Breadcrumbs } from '@/components/learn/Breadcrumbs';
+import { ArticleContentWithCompiler } from '@/components/article/ArticleContentWithCompiler';
 
 export const PublicArticlePage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -268,10 +269,11 @@ export const PublicArticlePage: React.FC = () => {
         </div>
       )}
 
-      {/* Main Content Render (Preserves CSS Style Blocks & Custom Highlight Classes) */}
-      <div
-        className="prose prose-slate dark:prose-invert max-w-none preview-body text-slate-800 dark:text-slate-200 leading-relaxed font-sans"
-        dangerouslySetInnerHTML={{ __html: post.content_html }}
+      {/* Main Content Render (Preserves CSS Style Blocks & Custom Highlight Classes, Enhances Code with Compiler) */}
+      <ArticleContentWithCompiler
+        contentHtml={post.content_html}
+        articleTitle={post.title}
+        defaultLanguage={post.category.toLowerCase().includes('java') ? 'java' : 'python'}
       />
 
       {/* Related Posts Section */}

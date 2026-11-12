@@ -32,7 +32,7 @@ This application is strictly built on open-source tools and free service tiers:
 - [x] **Module 5: Form-Based Editor, Article Templates & Custom Builder** (8 system templates, form editor, 16 block types builder, canvas image cropper & positioning, layout extractor, Supabase RLS)
 - [x] **Module 6: Content Management & Publishing Workflow** (PostgreSQL schema, status state machine, IST scheduling, Blogger publishing panel, admin suite /admin/posts, moderation queue /admin/approvals, student submissions /dashboard/my-posts, public reader /learn/:slug, revisions & storage)
 - [x] **Module 7: Dynamic Learning Hub & Category Management** (Two-level taxonomy, 8 domain categories & subcategories, RLS policies, Admin category manager /admin/categories, Public Learning Hub /learn, Category & Subcategory detail /learn/categories/:slug, live search /learn/search, tag curation /learn/tags/:tagSlug, reader breadcrumbs integration)
-- [ ] **Module 8: Article & Solution Display** (Syntax highlighting, multi-language tabs)
+- [x] **Module 8: Online Compiler Integration** (OneCompiler free embed, Dedicated Compiler /compiler, 12+ languages, Reusable CodeBlockWithCompiler, Inline Compiler inside articles, Run Code toggle, Copy Code, Open in Compiler handoff)
 - [ ] **Module 9: Content Moderation** (Student submission approval/rejection)
 - [ ] **Module 10: Source Ingestion** (Photos, Text, Safe Web URL extraction)
 - [ ] **Module 11: Shankking AI Learning Agent** (Gemini API Free Tier, dynamic models)

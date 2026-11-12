@@ -24,12 +24,13 @@ import { CategoryDetailPage } from '@/pages/CategoryDetailPage';
 import { LearningSearchPage } from '@/pages/LearningSearchPage';
 import { TagArticlesPage } from '@/pages/TagArticlesPage';
 import { AdminCategoriesPage } from '@/pages/AdminCategoriesPage';
+import { CompilerPage } from '@/pages/CompilerPage';
 import { StudentPostsPage } from '@/pages/StudentPostsPage';
 import { AdminPostsPage } from '@/pages/AdminPostsPage';
 import { AdminApprovalsPage } from '@/pages/AdminApprovalsPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminRoute } from '@/components/auth/AdminRoute';
-import { BookOpen, Sparkles, CheckSquare, Terminal, FolderGit2, Bookmark } from 'lucide-react';
+import { BookOpen, Sparkles, CheckSquare, FolderGit2, Bookmark } from 'lucide-react';
 
 export const App: React.FC = () => {
   return (
@@ -68,17 +69,7 @@ export const App: React.FC = () => {
                 />
               }
             />
-            <Route
-              path="/compiler"
-              element={
-                <PlaceholderPage
-                  title="Online Compiler Subsystem"
-                  moduleNumber={18}
-                  description="Interactive, sandboxed multi-language code execution for Java, Python, C, C++, and JavaScript powered by OneCompiler embed."
-                  icon={<Terminal className="w-8 h-8" />}
-                />
-              }
-            />
+            <Route path="/compiler" element={<CompilerPage />} />
             <Route
               path="/projects"
               element={

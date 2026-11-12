@@ -110,3 +110,20 @@
   - Learning Hub (`/learn`), Category Pages (`/learn/categories/:slug`), Search (`/learn/search`), and Tag Hubs (`/learn/tags/:slug`) strictly filter posts using `status = 'published' AND deleted_at IS NULL AND published_at <= NOW()`.
   - Under no circumstances are drafts, private notes, rejected articles, or future-scheduled posts leaked to guest visitors.
 
+---
+
+## 10. Sandboxed Compiler Execution & postMessage Origin Security (Module 8)
+
+- **Isolated Third-Party Execution Sandbox:**
+  - User and article code execution is completely offloaded to OneCompiler's external infrastructure via an embedded iframe.
+  - No untrusted or arbitrary user code is ever evaluated or executed inside the parent browser window or application backend.
+  - Strict minimum iframe sandbox permissions: `sandbox="allow-scripts allow-same-origin allow-forms allow-modals allow-popups"`. No camera, microphone, or geolocation permissions are granted.
+- **Strict postMessage Origin Validation:**
+  - Outbound commands (`populateCode`, `triggerRun`) explicitly specify target origin `'https://onecompiler.com'`. Wildcard targets (`'*'`) are strictly prohibited to prevent cross-frame payload leaks.
+  - Inbound messages to the parent window are accepted only if `event.origin === 'https://onecompiler.com'` AND `event.source === activeIframe.contentWindow`. All other cross-origin messages are ignored.
+- **Safe Internal Code Handoff & Privacy:**
+  - Code transferred from articles via "Open in Compiler" is passed through temporary `sessionStorage` with strict payload size validation (capped at 250 KB) and language normalization.
+  - The handoff payload is immediately deleted upon consumption in `/compiler`, preventing code leakage to subsequent users on shared devices.
+  - Local workspace persistence is strictly scoped per authenticated user ID or an isolated guest key (`shankking94_compiler_ws_guest`).
+
+

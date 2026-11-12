@@ -198,6 +198,37 @@ Explanation: Element 45 is located at index 3.</code></pre>
   <li>In a <strong>descending</strong> array, if <code>target &gt; nums[mid]</code>, search the <span class="highlight-yellow">left</span> partition (<code>right = mid - 1</code>).</li>
   <li>Otherwise, search the <span class="highlight-pink">right</span> partition (<code>left = mid + 1</code>).</li>
 </ul>
+<h3>Java Code Solution</h3>
+<pre><code class="language-java" data-title="BinarySearchDescending.java">// Optimal O(log N) Binary Search in a Descending Array
+public class Solution {
+    public static int searchDescending(int[] nums, int target) {
+        int left = 0;
+        int right = nums.length - 1;
+
+        while (left <= right) {
+            int mid = left + (right - left) / 2;
+
+            if (nums[mid] == target) {
+                return mid; // Target element found
+            }
+
+            // In descending order: larger values are on the left
+            if (target > nums[mid]) {
+                right = mid - 1; // Search left partition
+            } else {
+                left = mid + 1;  // Search right partition
+            }
+        }
+        return -1; // Target not found
+    }
+
+    public static void main(String[] args) {
+        int[] nums = {90, 75, 60, 45, 30, 15};
+        int target = 45;
+        int result = searchDescending(nums, target);
+        System.out.println("Element " + target + " found at index: " + result);
+    }
+}</code></pre>
 <h3>Complexity Analysis</h3>
 <table>
   <thead><tr><th>Metric</th><th>Complexity</th><th>Justification</th></tr></thead>
