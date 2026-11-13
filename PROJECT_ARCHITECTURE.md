@@ -195,13 +195,25 @@ flowchart TD
   - Real-time bell notification widget in the navigation header with unread badge counter.
   - Direct navigation links to relevant submission review pages or articles upon interaction.
 
-### 4.8 Shankking AI Learning Agent Orchestration
-- **Input Channels:**
-  1. Photo / Document Upload (JPG, PNG, WEBP) -> processed via Gemini Vision API.
-  2. Direct Text Input (rich notes, formulas, concepts) -> chunked and validated.
-  3. Safe Website URL -> server-side fetched with SSRF protection (IP filtering, redirect depth limit, payload size limit).
-- **Prompt Engineering & Structured JSON Output:** Strict JSON schema validation ensuring 4 options for MCQs, exactly one verified correct answer, detailed pedagogical explanations, and difficulty ratings.
-- **Quota & Abuse Protection:** Client-side rate-limit cooldowns, server-side anonymous fingerprint tokens, global daily quota circuit breaker. If quota is exhausted, the UI gracefully informs the user and switches to existing saved question banks without attempting any paid billing.
+### 4.8 Shankking AI Learning Agent Orchestration (Module 10)
+- **Public AI Lab (`/ai-lab`):**
+  - Public conversational AI Learning Assistant for Java, Python, C, C++, JavaScript, SQL, DSA, and CS concepts.
+  - Interactive modes: Ask Question, Explain Concept (with analogies), Explain Code (line-by-line), Debug Code (find bugs and suggest fixes), and Theory Notes (exam revision points).
+- **Multimodal MCQ Generator:**
+  - Input Channels:
+    1. Direct Text / Topic Input: Syllabus topics, algorithm names, or pasted study material.
+    2. Photo / Document Upload (JPG, PNG, WEBP, <5MB) -> Processed via server-side vision AI model.
+  - Output Validation: Strict JSON schema enforcement ensuring exactly 4 answer options (A, B, C, D), single verified correct answer, detailed pedagogical explanation, and difficulty rating. Malformed responses are caught and rejected server-side.
+- **Interactive Quiz Player & Management:**
+  - Option-by-option answer selection with instant evaluation or final test report.
+  - Inline question editor allowing users/admins to modify questions before saving.
+  - Student library saving (`mcq_sets` and `mcq_questions`).
+  - Admin moderation and community publishing toggle.
+- **Provider-Agnostic Edge Function (`supabase/functions/ai-engine`):**
+  - Multi-provider architecture with adapters for Google Gemini 1.5 Flash (Free Tier recommended), OpenAI (GPT-4o-mini), and Anthropic Claude (Claude 3.5 Haiku).
+  - Secure Deno environment secrets (`GEMINI_API_KEY`, etc.) preventing any API key exposure in frontend code.
+  - Server-side rate limiting and informative error messaging when no provider is configured.
+  - Deterministic educational simulation mode for zero-cost automated testing.
 
 ### 4.4 90/10 Question Repetition Engine
 - Algorithm guarantees a 90% new / 10% repeat balance in test sessions.

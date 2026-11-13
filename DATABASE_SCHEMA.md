@@ -256,6 +256,39 @@ CREATE TABLE ai_generation_logs (
 );
 ```
 
+### 2.8 `mcq_sets` & `mcq_questions` (Module 10 AI Question Packages)
+Stores generated and curated practice MCQ sets and individual questions with JSONB options.
+```sql
+CREATE TABLE public.mcq_sets (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    creator_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    description TEXT,
+    subject TEXT NOT NULL DEFAULT 'General CS',
+    difficulty TEXT NOT NULL DEFAULT 'Medium' CHECK (difficulty IN ('Easy', 'Medium', 'Hard')),
+    source_type TEXT NOT NULL DEFAULT 'topic' CHECK (source_type IN ('text', 'image', 'topic', 'manual')),
+    total_questions INTEGER NOT NULL DEFAULT 0,
+    is_public BOOLEAN NOT NULL DEFAULT false,
+    review_status TEXT NOT NULL DEFAULT 'pending' CHECK (review_status IN ('pending', 'in_review', 'approved', 'rejected')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+    deleted_at TIMESTAMPTZ
+);
+
+CREATE TABLE public.mcq_questions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    set_id UUID NOT NULL REFERENCES public.mcq_sets(id) ON DELETE CASCADE,
+    question_text TEXT NOT NULL,
+    code_snippet TEXT,
+    options JSONB NOT NULL,
+    correct_answer CHAR(1) NOT NULL CHECK (correct_answer IN ('A', 'B', 'C', 'D')),
+    explanation TEXT NOT NULL,
+    difficulty TEXT NOT NULL DEFAULT 'Medium' CHECK (difficulty IN ('Easy', 'Medium', 'Hard')),
+    order_index INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
+);
+```
+
 ---
 
 ## 3. Row-Level Security (RLS) Policies

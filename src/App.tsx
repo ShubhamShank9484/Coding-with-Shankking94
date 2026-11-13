@@ -25,6 +25,7 @@ import { LearningSearchPage } from '@/pages/LearningSearchPage';
 import { TagArticlesPage } from '@/pages/TagArticlesPage';
 import { AdminCategoriesPage } from '@/pages/AdminCategoriesPage';
 import { CompilerPage } from '@/pages/CompilerPage';
+import { AiLabPage } from '@/pages/AiLabPage';
 import { StudentPostsPage } from '@/pages/StudentPostsPage';
 import { AdminPostsPage } from '@/pages/AdminPostsPage';
 import { AdminApprovalsPage } from '@/pages/AdminApprovalsPage';
@@ -33,7 +34,7 @@ import { AdminArticleReviewPage } from '@/pages/AdminArticleReviewPage';
 import { StudentSubmissionsDashboardPage } from '@/pages/StudentSubmissionsDashboardPage';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AdminRoute } from '@/components/auth/AdminRoute';
-import { BookOpen, Sparkles, CheckSquare, FolderGit2, Bookmark } from 'lucide-react';
+import { BookOpen, CheckSquare, FolderGit2, Bookmark } from 'lucide-react';
 
 export const App: React.FC = () => {
   return (
@@ -61,17 +62,8 @@ export const App: React.FC = () => {
                 />
               }
             />
-            <Route
-              path="/ai-generator"
-              element={
-                <PlaceholderPage
-                  title="Shankking AI Learning Agent"
-                  moduleNumber={11}
-                  description="Upload study photos, paste notes, or submit article URLs to generate verified MCQs, code-output challenges, and Q&A using free online AI."
-                  icon={<Sparkles className="w-8 h-8" />}
-                />
-              }
-            />
+            <Route path="/ai-lab" element={<AiLabPage />} />
+            <Route path="/ai-generator" element={<AiLabPage />} />
             <Route path="/compiler" element={<CompilerPage />} />
             <Route
               path="/projects"

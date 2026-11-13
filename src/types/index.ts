@@ -138,3 +138,4 @@ export * from './post';
 export * from './category';
 export * from './compiler';
 export * from './moderation';
+export * from './ai';

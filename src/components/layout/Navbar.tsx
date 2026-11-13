@@ -56,7 +56,7 @@ export const Navbar: React.FC = () => {
   const navLinks = [
     { label: 'Learn', href: '/learn', icon: BookOpen },
     { label: 'Practice', href: '/practice', icon: CheckSquare },
-    { label: 'AI Generator', href: '/ai-generator', icon: Sparkles, badge: 'AI' },
+    { label: 'AI Lab', href: '/ai-lab', icon: Sparkles, badge: 'AI' },
     { label: 'Compiler', href: '/compiler', icon: Terminal },
     { label: 'Projects', href: '/projects', icon: FolderGit2 },
   ];
@@ -86,7 +86,9 @@ export const Navbar: React.FC = () => {
           <nav className="hidden lg:flex items-center gap-1 lg:gap-2">
             {navLinks.map((item) => {
               const Icon = item.icon;
-              const isActive = location.pathname === item.href;
+              const isActive =
+                location.pathname === item.href ||
+                (item.href === '/ai-lab' && (location.pathname.startsWith('/ai-lab') || location.pathname.startsWith('/ai-generator')));
               return (
                 <Link
                   key={item.href}
