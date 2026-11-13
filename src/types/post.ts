@@ -49,7 +49,7 @@ export interface PostRecord {
   rejection_reason?: string | null;
   approved_by?: string | null;
   approved_at?: string | null;
-  review_status?: string | null;
+  review_status?: 'pending' | 'in_review' | 'changes_requested' | 'approved' | 'rejected' | null;
   latest_review_id?: string | null;
   view_count: number;
   created_at: string;

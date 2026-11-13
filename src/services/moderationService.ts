@@ -268,7 +268,7 @@ export const getModerationStats = async (): Promise<ModerationStats> => {
   const posts = postsResponse.posts.filter((p) => !p.deleted_at && p.status !== 'trashed');
 
   const pendingReviews = posts.filter(
-    (p) => p.status === 'pending_approval' || p.review_status === 'pending'
+    (p) => p.status === 'pending_approval' && (!p.review_status || p.review_status === 'pending')
   ).length;
 
   const inReview = posts.filter(
@@ -280,7 +280,7 @@ export const getModerationStats = async (): Promise<ModerationStats> => {
   ).length;
 
   const approvedArticles = posts.filter(
-    (p) => p.review_status === 'approved' || (p.approved_at && p.status !== 'rejected')
+    (p) => (p.review_status === 'approved' || p.approved_at) && p.status !== 'rejected'
   ).length;
 
   const rejectedArticles = posts.filter(

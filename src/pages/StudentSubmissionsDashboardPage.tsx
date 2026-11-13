@@ -4,7 +4,7 @@
 // ============================================================================
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   FileText,
   CheckCircle2,
@@ -47,15 +47,36 @@ import { ArticleContentWithCompiler } from '@/components/article/ArticleContentW
 export const StudentSubmissionsDashboardPage: React.FC = () => {
   const { postId } = useParams<{ postId?: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
+
+  const storedProfileId = typeof window !== 'undefined' && localStorage.getItem('shankking94_test_profile')
+    ? (() => {
+        try {
+          return JSON.parse(localStorage.getItem('shankking94_test_profile') || '{}').id;
+        } catch {
+          return null;
+        }
+      })()
+    : null;
 
   const effectiveStudentId =
     user?.id ||
+    storedProfileId ||
     (typeof window !== 'undefined' && localStorage.getItem('shankking94_test_auth') === 'true'
-      ? 'test_student_uuid'
+      ? 'student_test_uuid'
       : 'guest_student');
 
-  const [activeTab, setActiveTab] = useState<StudentSubmissionTab>('all');
+  const initialTab = (searchParams.get('tab') as StudentSubmissionTab) || 'all';
+  const [activeTab, setActiveTab] = useState<StudentSubmissionTab>(initialTab);
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab') as StudentSubmissionTab;
+    if (tabParam && tabParam !== activeTab) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
+
   const [posts, setPosts] = useState<PostRecord[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [notification, setNotification] = useState<string | null>(null);
@@ -139,10 +160,10 @@ export const StudentSubmissionsDashboardPage: React.FC = () => {
     };
     posts.forEach((p) => {
       if (p.status === 'published') counts.published++;
-      else if (p.status === 'pending_approval') counts.pending++;
-      else if (p.status === 'changes_requested') counts.changes_requested++;
-      else if (p.status === 'rejected') counts.rejected++;
+      else if (p.status === 'changes_requested' || p.review_status === 'changes_requested') counts.changes_requested++;
+      else if (p.status === 'rejected' || p.review_status === 'rejected') counts.rejected++;
       else if (p.review_status === 'approved' || p.approved_at) counts.approved++;
+      else if (p.status === 'pending_approval') counts.pending++;
     });
     return counts;
   }, [posts]);
@@ -151,10 +172,14 @@ export const StudentSubmissionsDashboardPage: React.FC = () => {
   const filteredPosts = useMemo(() => {
     if (activeTab === 'all') return posts;
     if (activeTab === 'pending') {
-      return posts.filter((p) => p.status === 'pending_approval');
+      return posts.filter(
+        (p) => p.status === 'pending_approval' && (!p.review_status || p.review_status === 'pending')
+      );
     }
     if (activeTab === 'changes_requested') {
-      return posts.filter((p) => p.status === 'changes_requested');
+      return posts.filter(
+        (p) => p.status === 'changes_requested' || p.review_status === 'changes_requested'
+      );
     }
     if (activeTab === 'approved') {
       return posts.filter(
@@ -162,7 +187,7 @@ export const StudentSubmissionsDashboardPage: React.FC = () => {
       );
     }
     if (activeTab === 'rejected') {
-      return posts.filter((p) => p.status === 'rejected');
+      return posts.filter((p) => p.status === 'rejected' || p.review_status === 'rejected');
     }
     if (activeTab === 'published') {
       return posts.filter((p) => p.status === 'published');
@@ -172,13 +197,13 @@ export const StudentSubmissionsDashboardPage: React.FC = () => {
 
   // Resubmit Handler
   const handleConfirmResubmit = async () => {
-    if (!selectedPost || !user) return;
+    if (!selectedPost) return;
     setIsResubmitting(true);
     try {
       await resubmitStudentArticle(
         selectedPost.id,
-        user.id,
-        user.email || 'scholar@student.com',
+        effectiveStudentId,
+        user?.email || 'scholar@student.com',
         resubmissionNotes
       );
       showToast('Article successfully resubmitted for admin approval!');
@@ -195,12 +220,12 @@ export const StudentSubmissionsDashboardPage: React.FC = () => {
 
   // Student Reply to Comment Handler
   const handleStudentReply = async (text: string, section: string) => {
-    if (!selectedPost || !selectedReview || !user) return;
+    if (!selectedPost || !selectedReview) return;
     const newComm = await addReviewComment(
       selectedPost.id,
       selectedReview.id,
-      user.id,
-      user.email || 'scholar@student.com',
+      effectiveStudentId,
+      user?.email || 'scholar@student.com',
       text,
       section,
       false, // Student can never post private admin notes
@@ -281,6 +306,8 @@ export const StudentSubmissionsDashboardPage: React.FC = () => {
                 variant={
                   selectedPost.status === 'published'
                     ? 'brand'
+                    : selectedPost.review_status === 'approved' || selectedPost.approved_at
+                    ? 'success'
                     : selectedPost.status === 'pending_approval'
                     ? 'warning'
                     : selectedPost.status === 'changes_requested'
@@ -291,7 +318,11 @@ export const StudentSubmissionsDashboardPage: React.FC = () => {
                 }
                 size="md"
               >
-                STATUS: {selectedPost.status.toUpperCase().replace('_', ' ')}
+                {selectedPost.status === 'published'
+                  ? 'STATUS: PUBLISHED'
+                  : selectedPost.review_status === 'approved' || selectedPost.approved_at
+                  ? 'REVIEW: APPROVED (QUEUED FOR RELEASE)'
+                  : `STATUS: ${selectedPost.status.toUpperCase().replace('_', ' ')}`}
               </Badge>
             </div>
           </div>
@@ -349,6 +380,19 @@ export const StudentSubmissionsDashboardPage: React.FC = () => {
                 </Button>
               </Link>
             </div>
+          )}
+
+          {/* Approved & Unpublished Notice */}
+          {(selectedPost.review_status === 'approved' || selectedPost.approved_at) &&
+            selectedPost.status !== 'published' && (
+              <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                  <span>
+                    <strong>Editorial Review Passed:</strong> This article is approved and queued for publication by the administrator. It remains non-public until released or scheduled.
+                  </span>
+                </div>
+              </div>
           )}
 
           {/* Grid Layout: Submitted Content Preview + Review Comments Thread */}
@@ -485,6 +529,8 @@ export const StudentSubmissionsDashboardPage: React.FC = () => {
                           variant={
                             post.status === 'published'
                               ? 'brand'
+                              : post.review_status === 'approved' || post.approved_at
+                              ? 'success'
                               : post.status === 'pending_approval'
                               ? 'warning'
                               : post.status === 'changes_requested'
@@ -495,7 +541,11 @@ export const StudentSubmissionsDashboardPage: React.FC = () => {
                           }
                           size="sm"
                         >
-                          {post.status.toUpperCase().replace('_', ' ')}
+                          {post.status === 'published'
+                            ? 'PUBLISHED'
+                            : post.review_status === 'approved' || post.approved_at
+                            ? 'APPROVED'
+                            : post.status.toUpperCase().replace('_', ' ')}
                         </Badge>
                       </div>
 

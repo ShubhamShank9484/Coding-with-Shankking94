@@ -393,11 +393,20 @@ export const checkAndPublishDueScheduledPosts = async (): Promise<number> => {
   let updatedLocal = false;
 
   const updatedPosts = posts.map((post) => {
+    const isApproved = post.review_status === 'approved' || Boolean(post.approved_at);
+    const isDisallowed =
+      post.review_status === 'rejected' ||
+      post.review_status === 'changes_requested' ||
+      post.status === 'rejected' ||
+      post.status === 'changes_requested';
+
     if (
       post.status === 'scheduled' &&
       post.scheduled_at &&
       new Date(post.scheduled_at) <= now &&
-      !post.deleted_at
+      !post.deleted_at &&
+      isApproved &&
+      !isDisallowed
     ) {
       publishedCount++;
       updatedLocal = true;
@@ -406,12 +415,13 @@ export const checkAndPublishDueScheduledPosts = async (): Promise<number> => {
         post_id: post.id,
         user_id: post.author_id,
         action: 'auto_published',
-        notes: 'Automatically published as scheduled time arrived.',
+        notes: 'Automatically published as scheduled time arrived with verified editorial approval.',
         created_at: new Date().toISOString(),
       });
       return {
         ...post,
         status: 'published' as PostStatus,
+        review_status: 'approved' as const,
         published_at: post.scheduled_at,
         updated_at: new Date().toISOString(),
       };
@@ -931,6 +941,29 @@ export const updatePost = async (
     throw new Error(`Post with id "${id}" not found.`);
   }
 
+  // Safeguard: Ensure posts.status cannot be set to 'approved' (constraint consistency)
+  if ((updates as any).status === 'approved') {
+    throw new Error(
+      "Database constraint violation: 'approved' is not a valid posts.status. Use review_status = 'approved' instead."
+    );
+  }
+
+  // Safeguard: Prevent rejected or changes_requested posts from publishing or scheduling without explicit approval
+  if (updates.status === 'published' || updates.status === 'scheduled') {
+    const isDisallowed =
+      existing.status === 'rejected' ||
+      existing.status === 'changes_requested' ||
+      existing.review_status === 'rejected' ||
+      existing.review_status === 'changes_requested';
+    const isExplicitlyApproving = updates.review_status === 'approved';
+
+    if (isDisallowed && !isExplicitlyApproving) {
+      throw new Error(
+        'Cannot publish or schedule an article that is rejected or has changes requested without explicit editorial approval.'
+      );
+    }
+  }
+
   const updated: PostRecord = {
     ...existing,
     ...updates,
@@ -1075,6 +1108,7 @@ export const approveAndPublish = async (
     id,
     {
       status: 'published',
+      review_status: 'approved',
       published_at: pubTime,
       scheduled_at: null,
       approved_by: adminId,
@@ -1111,6 +1145,7 @@ export const approveAndSchedule = async (
     id,
     {
       status: 'scheduled',
+      review_status: 'approved',
       scheduled_at: scheduledAtUtc,
       approved_by: adminId,
       approved_at: now,

@@ -343,6 +343,14 @@ CREATE POLICY "Users delete own article templates" ON public.article_templates
 
 Migration: `supabase/migrations/20261107000007_create_advanced_moderation.sql`
 
+> [!IMPORTANT]
+> **Status Lifecycle Separation:**
+> - `posts.status` governs the **publication lifecycle** with constraint: `CHECK (status IN ('draft', 'private', 'pending_approval', 'changes_requested', 'rejected', 'scheduled', 'published', 'trashed'))`.
+> - `posts.status` does **NOT** contain `'approved'`.
+> - Moderation approval is tracked via `posts.review_status` with constraint: `CHECK (review_status IN ('pending', 'in_review', 'changes_requested', 'approved', 'rejected'))` alongside `approved_at` and `approved_by`.
+> - An approved but unpublished article remains non-public (`status IN ('pending_approval', 'draft')` with `review_status = 'approved'`). Only administrators can publish (`status = 'published'`) or schedule (`status = 'scheduled'`) approved articles.
+> - Scheduled publishing (`publish_due_posts()`) strictly verifies that an article has verified approval (`review_status = 'approved' OR approved_at IS NOT NULL`) and is not in `'rejected'` or `'changes_requested'`.
+
 ### 3.1 `post_reviews`
 Records formal editorial moderation review sessions by administrators.
 ```sql

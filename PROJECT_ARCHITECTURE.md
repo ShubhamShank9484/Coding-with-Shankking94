@@ -162,10 +162,10 @@ flowchart TD
   - Post metadata inspector displaying author profile, word count, reading time, category breadcrumbs, and publication targets.
   - Revision diff engine toggle displaying side-by-side or inline line changes.
   - Four definitive editorial decision pathways:
-    1. *Approve*: Admin selects immediate live publication (`status: 'published'`) or keeps as approved unpublished draft (`status: 'approved'`).
-    2. *Request Changes*: Mandatory actionable feedback recorded, article unlocks for student editing (`status: 'changes_requested'`), activity logged.
-    3. *Reject*: Documented rejection rationale, post marked `rejected`, historical revisions preserved.
-    4. *Return to Review*: Reverts article to `in_review` for further moderation inquiry.
+    1. *Approve*: Admin selects immediate live publication (`status: 'published'`, `review_status: 'approved'`) or keeps as approved unpublished article (`review_status: 'approved'`, keeping post status non-public).
+    2. *Request Changes*: Mandatory actionable feedback recorded, article unlocks for student editing (`status: 'changes_requested'`, `review_status: 'changes_requested'`), activity logged.
+    3. *Reject*: Documented rejection rationale, post marked `status: 'rejected'` and `review_status: 'rejected'`, historical revisions preserved.
+    4. *Return to Review*: Reverts article to `review_status: 'in_review'` for further moderation inquiry.
 - **Zero-Dependency Revision Diff Engine (`src/utils/diffUtils.ts`):**
   - Pure TypeScript Longest Common Subsequence (LCS) line-by-line diff algorithm operating with zero external paid APIs or large bundles.
   - Unified inline view and Split side-by-side view with addition/deletion token counts.
@@ -183,7 +183,7 @@ flowchart TD
   - Admin-only internal note toggle (`is_admin_private`) securely hiding confidential moderation discussions from students via PostgreSQL RLS.
   - Student reply capability enabling collaborative feedback resolution.
 - **Student Submissions Dashboard (`/dashboard/submissions` & `/dashboard/submissions/:postId`):**
-  - Student portal tracking personal submission statuses (`pending_approval`, `in_review`, `changes_requested`, `approved`, `rejected`).
+  - Student portal tracking personal submissions and review states (`pending_approval`, `changes_requested`, `approved` via `review_status`, `rejected`, `published`).
   - Highlights reviewer feedback, requested changes, and comment threads.
   - Direct deep-links to Form or HTML editors to perform requested corrections, and one-click resubmission modal.
 - **Public Community Article Reporting (`/learn/:slug`):**

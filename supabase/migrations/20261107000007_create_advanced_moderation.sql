@@ -291,3 +291,169 @@ CREATE POLICY "Admins and system insert notifications"
   ON public.in_app_notifications FOR INSERT
   TO authenticated
   WITH CHECK (TRUE);
+
+-- ----------------------------------------------------------------------------
+-- 8. Enhanced Security Trigger & Scheduled Publishing Safeguards
+-- ----------------------------------------------------------------------------
+
+-- Enforce review_status integrity, student role boundaries, and approval consistency
+CREATE OR REPLACE FUNCTION public.enforce_post_security()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+DECLARE
+  caller_is_admin BOOLEAN;
+  caller_id UUID;
+BEGIN
+  caller_id := auth.uid();
+  caller_is_admin := public.is_admin();
+
+  -- Allow service_role or trigger execution
+  IF auth.role() = 'service_role' OR caller_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  -- Disallow forging or reassigning author_id unless caller is admin
+  IF TG_OP = 'INSERT' THEN
+    IF NOT caller_is_admin THEN
+      NEW.author_id := caller_id;
+    END IF;
+  ELSIF TG_OP = 'UPDATE' THEN
+    IF NOT caller_is_admin AND NEW.author_id IS DISTINCT FROM OLD.author_id THEN
+      RAISE EXCEPTION 'Permission Denied: You cannot modify author_id.';
+    END IF;
+  END IF;
+
+  -- Non-admin role restrictions
+  IF NOT caller_is_admin THEN
+    -- Student can only create or transition to draft, private, pending_approval, or trashed
+    IF TG_OP = 'INSERT' THEN
+      IF NEW.status NOT IN ('draft', 'private', 'pending_approval') THEN
+        RAISE EXCEPTION 'Permission Denied: Students can only create posts in draft, private, or pending_approval status.';
+      END IF;
+      NEW.approved_by := NULL;
+      NEW.approved_at := NULL;
+      NEW.published_at := NULL;
+      NEW.scheduled_at := NULL;
+      NEW.rejection_reason := NULL;
+      NEW.review_status := 'pending';
+    ELSIF TG_OP = 'UPDATE' THEN
+      -- If student is updating, they cannot self-publish or self-schedule
+      IF NEW.status IN ('published', 'scheduled') THEN
+        RAISE EXCEPTION 'Permission Denied: Only administrators can publish or schedule articles.';
+      END IF;
+
+      -- Student cannot alter review_status to approved
+      IF NEW.review_status = 'approved' AND (OLD.review_status IS DISTINCT FROM 'approved') THEN
+        RAISE EXCEPTION 'Permission Denied: Students cannot approve articles.';
+      END IF;
+
+      -- If student resubmits (status changes to pending_approval from changes_requested or rejected), reset review_status
+      IF NEW.status = 'pending_approval' AND (OLD.status IN ('rejected', 'changes_requested') OR OLD.review_status IN ('rejected', 'changes_requested')) THEN
+        NEW.rejection_reason := NULL;
+        NEW.review_status := 'pending';
+      ELSE
+        NEW.review_status := OLD.review_status;
+      END IF;
+
+      -- Student cannot tamper with approval audit fields
+      NEW.approved_by := OLD.approved_by;
+      NEW.approved_at := OLD.approved_at;
+      
+      -- Student cannot alter rejection reason directly
+      IF NEW.status != 'pending_approval' THEN
+        NEW.rejection_reason := OLD.rejection_reason;
+      END IF;
+    END IF;
+  ELSE
+    -- Admin workflow adjustments
+    IF NEW.status = 'published' AND OLD.status IS DISTINCT FROM 'published' THEN
+      IF NEW.review_status IN ('rejected', 'changes_requested') THEN
+        RAISE EXCEPTION 'Cannot publish an article with review_status rejected or changes_requested.';
+      END IF;
+      NEW.published_at := COALESCE(NEW.published_at, NOW());
+      NEW.approved_by := COALESCE(NEW.approved_by, caller_id);
+      NEW.approved_at := COALESCE(NEW.approved_at, NOW());
+      NEW.review_status := 'approved';
+      NEW.rejection_reason := NULL;
+    ELSIF NEW.status = 'scheduled' THEN
+      IF NEW.scheduled_at IS NULL THEN
+        RAISE EXCEPTION 'Scheduled posts require a valid scheduled_at timestamp.';
+      END IF;
+      IF NEW.review_status IN ('rejected', 'changes_requested') THEN
+        RAISE EXCEPTION 'Cannot schedule an article with review_status rejected or changes_requested.';
+      END IF;
+      NEW.approved_by := COALESCE(NEW.approved_by, caller_id);
+      NEW.approved_at := COALESCE(NEW.approved_at, NOW());
+      NEW.review_status := 'approved';
+    ELSIF NEW.status = 'rejected' OR NEW.review_status = 'rejected' THEN
+      NEW.review_status := 'rejected';
+      IF NEW.status = 'published' THEN
+        NEW.status := 'rejected';
+      END IF;
+      IF NEW.rejection_reason IS NULL OR TRIM(NEW.rejection_reason) = '' THEN
+        RAISE EXCEPTION 'A rejection reason is mandatory when rejecting student submissions.';
+      END IF;
+    ELSIF NEW.review_status = 'changes_requested' OR NEW.status = 'changes_requested' THEN
+      NEW.review_status := 'changes_requested';
+      NEW.status := 'changes_requested';
+    ELSIF NEW.review_status = 'approved' THEN
+      NEW.approved_by := COALESCE(NEW.approved_by, caller_id);
+      NEW.approved_at := COALESCE(NEW.approved_at, NOW());
+      NEW.rejection_reason := NULL;
+    END IF;
+  END IF;
+
+  RETURN NEW;
+END;
+$$;
+
+-- Enhanced Scheduled Publishing Function enforcing verified editorial approval
+CREATE OR REPLACE FUNCTION public.publish_due_posts()
+RETURNS INTEGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, auth
+AS $$
+DECLARE
+  due_count INTEGER := 0;
+  post_record RECORD;
+BEGIN
+  -- Iterate through scheduled posts whose scheduled time has arrived AND that have verified approval
+  FOR post_record IN
+    SELECT id, title, scheduled_at, author_id
+    FROM public.posts
+    WHERE status = 'scheduled'
+      AND scheduled_at IS NOT NULL
+      AND scheduled_at <= timezone('utc'::text, now())
+      AND deleted_at IS NULL
+      AND (review_status = 'approved' OR approved_at IS NOT NULL)
+      AND (review_status IS NULL OR review_status NOT IN ('rejected', 'changes_requested'))
+      AND status NOT IN ('rejected', 'changes_requested')
+    FOR UPDATE
+  LOOP
+    -- Update post status to published
+    UPDATE public.posts
+    SET status = 'published',
+        review_status = 'approved',
+        published_at = post_record.scheduled_at,
+        updated_at = timezone('utc'::text, now())
+    WHERE id = post_record.id;
+
+    -- Record activity log entry
+    INSERT INTO public.article_activity_logs (post_id, user_id, action, notes)
+    VALUES (
+      post_record.id,
+      post_record.author_id,
+      'auto_published',
+      'Post automatically transitioned from scheduled to published by system cron after verified editorial approval.'
+    );
+
+    due_count := due_count + 1;
+  END LOOP;
+
+  RETURN due_count;
+END;
+$$;

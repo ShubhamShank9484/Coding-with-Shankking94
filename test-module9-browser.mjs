@@ -20,7 +20,7 @@ async function runModule9BrowserTests() {
     preview: { port: 5198, host: '127.0.0.1' },
   });
   const serverUrl = 'http://127.0.0.1:5198';
-  console.log(`[1/10] Vite production preview server running at ${serverUrl}`);
+  console.log(`[1/11] Vite production preview server running at ${serverUrl}`);
 
   console.log(`       Launching Chrome (${CHROME_PATH})...`);
   let browser;
@@ -271,10 +271,18 @@ async function runModule9BrowserTests() {
     // Fill feedback in modal
     await page.evaluate(() => {
       const textareas = Array.from(document.querySelectorAll('textarea'));
-      const modalTextarea = textareas[textareas.length - 1];
+      const modalTextarea =
+        textareas.find((t) => t.placeholder && t.placeholder.includes('time complexity')) ||
+        textareas[0];
       if (modalTextarea) {
-        modalTextarea.value = 'Please add time complexity details and fix code indentation.';
+        const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
+        if (nativeSetter) {
+          nativeSetter.call(modalTextarea, 'Please add time complexity details and fix code indentation.');
+        } else {
+          modalTextarea.value = 'Please add time complexity details and fix code indentation.';
+        }
         modalTextarea.dispatchEvent(new Event('input', { bubbles: true }));
+        modalTextarea.dispatchEvent(new Event('change', { bubbles: true }));
       }
     });
 
@@ -419,7 +427,7 @@ async function runModule9BrowserTests() {
     // -------------------------------------------------------------
     // TEST 9: In-App Notification Bell & Navbar Integration
     // -------------------------------------------------------------
-    console.log('[10/10] Verifying In-App Notification Bell in Header...');
+    console.log('[10/11] Verifying In-App Notification Bell in Header...');
     const bellPresent = await page.evaluate(() => {
       const bell = document.querySelector('button[aria-label="View in-app notifications"]');
       return !!bell;
@@ -431,6 +439,158 @@ async function runModule9BrowserTests() {
     } else {
       throw new Error('Notification Bell not found in Navbar header.');
     }
+
+    // -------------------------------------------------------------
+    // TEST 10: Strict Database Status Model & Moderation Approval
+    // -------------------------------------------------------------
+    console.log('[11/11] Verifying Moderation Approval Lifecycle: review_status = "approved" vs posts.status (non-public preservation)...');
+    
+    // Seed a fresh student submission
+    await page.evaluate(() => {
+      const existing = localStorage.getItem('shankking94_published_posts');
+      const posts = existing ? JSON.parse(existing) : [];
+      const testSub = {
+        id: 'test-approval-lifecycle-post',
+        author_id: 'student_test_uuid',
+        title: 'Advanced Dynamic Programming in Java',
+        slug: 'advanced-dynamic-programming-java',
+        content_html: '<h2>Dynamic Programming Memoization</h2><p>Memoization stores previous results.</p>',
+        excerpt: 'Detailed guide on DP techniques in Java.',
+        category: 'Algorithms',
+        subcategory: 'Dynamic Programming',
+        tags: ['dp', 'algorithms', 'java'],
+        status: 'pending_approval',
+        review_status: 'pending',
+        editor_type: 'html',
+        view_count: 0,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        author: {
+          id: 'student_test_uuid',
+          fullName: 'Student Scholar',
+          email: 'scholar@student.com',
+        },
+      };
+      // Remove any previous instance and prepend
+      const filtered = posts.filter((p) => p.id !== testSub.id);
+      filtered.unshift(testSub);
+      localStorage.setItem('shankking94_published_posts', JSON.stringify(filtered));
+    });
+
+    // Set Admin auth credentials
+    await page.evaluate(() => {
+      localStorage.setItem('shankking94_test_auth', 'true');
+      localStorage.setItem('shankking94_test_role', 'admin');
+      const adminProfile = {
+        id: 'admin_test_uuid',
+        email: 'admin@shankking94.com',
+        full_name: 'Lead Moderator Shankking',
+        role: 'admin',
+      };
+      localStorage.setItem('shankking94_test_profile', JSON.stringify(adminProfile));
+    });
+
+    // Navigate to admin review page for this submission
+    await page.goto(`${serverUrl}/admin/moderation/test-approval-lifecycle-post`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('h1', { timeout: 10000 });
+
+    // Click "Approve Article"
+    const approveBtnClicked = await page.evaluate(() => {
+      const btns = Array.from(document.querySelectorAll('button'));
+      const btn = btns.find((b) => b.innerText.includes('Approve Article'));
+      if (btn) {
+        btn.click();
+        return true;
+      }
+      return false;
+    });
+    if (!approveBtnClicked) throw new Error('Approve Article button not found.');
+
+    await new Promise((r) => setTimeout(r, 400));
+
+    // Confirm approval without checking publishImmediately
+    await page.evaluate(() => {
+      const textareas = Array.from(document.querySelectorAll('textarea'));
+      const modalNotes = textareas[textareas.length - 1];
+      if (modalNotes) {
+        const nativeSetter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
+        if (nativeSetter) {
+          nativeSetter.call(modalNotes, 'Approved by lead moderator. Staged for release.');
+        } else {
+          modalNotes.value = 'Approved by lead moderator. Staged for release.';
+        }
+        modalNotes.dispatchEvent(new Event('input', { bubbles: true }));
+        modalNotes.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      const btns = Array.from(document.querySelectorAll('button'));
+      const confirmBtn = btns.find((b) => b.innerText.includes('Confirm Approval'));
+      if (confirmBtn) confirmBtn.click();
+    });
+
+    await new Promise((r) => setTimeout(r, 1000));
+
+    // Verify stored post attributes in localStorage
+    const postRecord = await page.evaluate(() => {
+      const posts = JSON.parse(localStorage.getItem('shankking94_published_posts') || '[]');
+      return posts.find((p) => p.id === 'test-approval-lifecycle-post');
+    });
+
+    if (!postRecord) throw new Error('Test post not found after approval.');
+    if (postRecord.review_status !== 'approved') {
+      throw new Error(`Expected review_status to be 'approved', but got '${postRecord.review_status}'`);
+    }
+    if (postRecord.status === 'approved') {
+      throw new Error(`CRITICAL INCONSISTENCY: posts.status was set to 'approved', which violates the database constraint!`);
+    }
+    if (postRecord.status !== 'pending_approval' && postRecord.status !== 'draft') {
+      throw new Error(`Expected posts.status to remain non-public, but got '${postRecord.status}'`);
+    }
+    console.log(`       ✓ Verified: post.review_status === 'approved' AND post.status !== 'approved' (${postRecord.status})`);
+
+    // Verify unauthenticated guest access is blocked
+    await page.evaluate(() => {
+      localStorage.removeItem('shankking94_test_auth');
+      localStorage.removeItem('shankking94_test_role');
+      localStorage.removeItem('shankking94_test_profile');
+    });
+    await page.goto(`${serverUrl}/learn/advanced-dynamic-programming-java`, { waitUntil: 'domcontentloaded' });
+    await new Promise((r) => setTimeout(r, 500));
+
+    const isPostVisibleToGuest = await page.evaluate(() => {
+      const text = document.body.innerText;
+      return text.includes('Dynamic Programming Memoization') && !text.includes('Article Not Found');
+    });
+    if (isPostVisibleToGuest) {
+      throw new Error('SECURITY VIOLATION: Approved unpublished post is visible to public guests!');
+    }
+    console.log('       ✓ Verified: Approved unpublished article is strictly non-public to guests');
+
+    // Switch to student and verify dashboard displays approved unpublished article
+    await page.evaluate(() => {
+      localStorage.setItem('shankking94_test_auth', 'true');
+      localStorage.setItem('shankking94_test_role', 'student');
+      const studentProfile = {
+        id: 'student_test_uuid',
+        email: 'scholar@student.com',
+        full_name: 'Student Scholar',
+        role: 'student',
+      };
+      localStorage.setItem('shankking94_test_profile', JSON.stringify(studentProfile));
+    });
+
+    await page.goto(`${serverUrl}/dashboard/submissions?tab=approved`, { waitUntil: 'domcontentloaded' });
+    await page.waitForSelector('h1', { timeout: 10000 });
+    await new Promise((r) => setTimeout(r, 600));
+
+    const approvedPostFoundInDashboard = await page.evaluate(() => {
+      const text = document.body.innerText;
+      return text.includes('Advanced Dynamic Programming in Java') && (text.includes('APPROVED') || text.includes('Queued for Publication'));
+    });
+    if (!approvedPostFoundInDashboard) {
+      throw new Error('Approved submission card not found in Student Dashboard Approved tab.');
+    }
+    console.log('       ✓ Verified: Student dashboard displays approved submission with QUEUED FOR RELEASE status');
+    testResults.push({ name: 'Strict Status Model & Approval Verification (review_status vs status)', status: 'PASSED' });
 
     console.log('\n========================================================================');
     console.log(' MODULE 9 BROWSER TESTING SUMMARY');
